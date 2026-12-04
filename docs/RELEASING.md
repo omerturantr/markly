@@ -7,6 +7,9 @@ git tag v0.1.0        # use v0.1.0-alpha.1 etc. for test builds (published as pr
 git push origin v0.1.0
 ```
 
+Or, without pushing a tag: set `version` in `apps/desktop/package.json` and push to the `release`
+branch (`git push origin main:release`). The workflow creates the `v<version>` tag itself.
+
 `.github/workflows/release.yml` then:
 
 1. creates a draft GitHub Release for the tag,
