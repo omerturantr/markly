@@ -20,7 +20,13 @@ export default defineConfig({
     resolve: { alias: { '@renderer': resolve(import.meta.dirname, 'src/renderer/src') } },
     plugins: [react()],
     build: {
-      rollupOptions: { input: { index: resolve(import.meta.dirname, 'src/renderer/index.html') } },
+      rollupOptions: {
+        input: {
+          index: resolve(import.meta.dirname, 'src/renderer/index.html'),
+          overlay: resolve(import.meta.dirname, 'src/renderer/overlay.html'),
+          toolbar: resolve(import.meta.dirname, 'src/renderer/toolbar.html'),
+        },
+      },
     },
   },
 });

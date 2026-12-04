@@ -10,16 +10,42 @@ body {
   margin: 0;
 }
 .shell {
-  display: grid;
-  place-content: center;
-  height: 100vh;
-  text-align: center;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 32px 24px;
 }
 .shell h1 {
-  margin: 0 0 8px;
-  font-size: 40px;
-}
-.shell p {
   margin: 0;
-  opacity: 0.7;
+  font-size: 28px;
+}
+.shell header p {
+  margin: 4px 0 24px;
+  opacity: 0.6;
+}
+.shell h2 {
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+td {
+  padding: 6px 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+td:first-child {
+  width: 45%;
+}
+kbd {
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+.hint {
+  font-size: 13px;
+  opacity: 0.6;
 }

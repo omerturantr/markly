@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Markly Overlay</title>
+  </head>
+  <body class="overlay">
+    <canvas id="baked"></canvas>
+    <canvas id="live"></canvas>
+    <div id="frame"></div>
+    <script type="module" src="./src/overlay/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,30 @@
+html,
+body.overlay {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+}
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+}
+body.drawing {
+  cursor: crosshair;
+}
+#frame {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  border: 3px solid transparent;
+  transition: border-color 120ms ease-out;
+}
+body.drawing #frame {
+  border-color: var(--frame-color, #ff3b30);
+  opacity: 0.55;
+}
