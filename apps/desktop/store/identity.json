@@ -1,0 +1,6 @@
+{
+  "$comment": "Copy these three values from Partner Center > your app > Product management > Product identity. While they are placeholders, CI still builds a test package but does not attach it to the release.",
+  "identityName": "PLACEHOLDER.Markly",
+  "publisher": "CN=00000000-0000-0000-0000-000000000000",
+  "publisherDisplayName": "Ömer Turan"
+}

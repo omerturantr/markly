@@ -86,8 +86,58 @@ jobs:
           pnpm exec electron-vite build
           pnpm exec electron-builder --publish always
 
+  # Microsoft Store package (MSIX/AppX). Unsigned on purpose: the Store signs it after
+  # certification. Attached to the release only once store/identity.json holds the real
+  # Partner Center identity; until then it is a build check plus a workflow artifact.
+  store:
+    needs: prepare
+    if: needs.prepare.outputs.skip != 'true'
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Set app version from tag
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          cd apps/desktop
+          node -e "const f='package.json',p=require('./'+f);p.version=process.env.GITHUB_REF_NAME.replace(/^v/,'');require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
+      - name: Build Store package
+        id: appx
+        working-directory: apps/desktop
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          ID=$(node -p "require('./store/identity.json').identityName")
+          PUB=$(node -p "require('./store/identity.json').publisher")
+          PDN=$(node -p "require('./store/identity.json').publisherDisplayName")
+          pnpm exec electron-vite build
+          pnpm exec electron-builder --win appx --publish never \
+            "-c.appx.identityName=$ID" "-c.appx.publisher=$PUB" "-c.appx.publisherDisplayName=$PDN"
+          ls dist/*.appx
+          if [[ "$ID" == PLACEHOLDER* ]]; then echo "real=false" >> "$GITHUB_OUTPUT"; else echo "real=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: microsoft-store-package
+          path: apps/desktop/dist/*.appx
+          if-no-files-found: error
+      - name: Attach to the release
+        if: steps.appx.outputs.real == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release upload "$TAG" apps/desktop/dist/*.appx --clobber
+
   publish:
-    needs: [prepare, build]
+    needs: [prepare, build, store]
     if: needs.prepare.outputs.skip != 'true'
     runs-on: ubuntu-latest
     steps:

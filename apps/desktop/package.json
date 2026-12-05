@@ -1,7 +1,7 @@
 {
   "name": "@markly/desktop",
   "productName": "Markly",
-  "version": "0.1.0-alpha.14",
+  "version": "0.2.0",
   "description": "Draw on your screen, take screenshots and record — with annotations.",
   "author": "Ömer Turan",
   "license": "MIT",
@@ -20,7 +20,8 @@
     "dist": "electron-vite build && electron-builder --publish never",
     "dist:win": "electron-vite build && electron-builder --win --publish never",
     "dist:mac": "electron-vite build && electron-builder --mac --publish never",
-    "dist:linux": "electron-vite build && electron-builder --linux --publish never"
+    "dist:linux": "electron-vite build && electron-builder --linux --publish never",
+    "store:screenshots": "electron-vite build && playwright test --config store/playwright.config.ts && python3 store/compose.py"
   },
   "dependencies": {
     "@electron-toolkit/utils": "^4.0.0",

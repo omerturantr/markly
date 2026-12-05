@@ -33,6 +33,14 @@ mac:
   extendInfo:
     NSMicrophoneUsageDescription: Markly uses the microphone to record narration with your screen recordings.
     NSCameraUsageDescription: Markly uses the camera for the optional webcam bubble in recordings.
+# Microsoft Store (MSIX). Identity values come from store/identity.json and are passed on the
+# command line by CI (see .github/workflows/release.yml). Tile images: resources/appx/.
+appx:
+  displayName: Markly
+  applicationId: Markly
+  backgroundColor: '#111113'
+  languages: [en-US, tr-TR]
+  artifactName: ${productName}-${version}-MicrosoftStore.${ext}
 linux:
   executableName: markly
   category: Graphics

@@ -7,6 +7,20 @@ live in [`docs/releases/`](docs/releases/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-05
+
+First release prepared for the Microsoft Store; versions are numeric from now on (the Store needs
+increasing `major.minor.patch` numbers).
+
+### Added
+
+- Microsoft Store (MSIX/AppX) package built for every release, with Store tile and logo images.
+  It is attached to the GitHub release once the Partner Center identity is set in
+  `apps/desktop/store/identity.json`.
+- Privacy policy (`PRIVACY.md`), Store listing text in English and Turkish
+  (`docs/store/listing.md`) and a step-by-step publishing guide (`docs/MICROSOFT_STORE.md`).
+- Store screenshots generated from the real app (`pnpm --filter @markly/desktop store:screenshots`).
+
 ## [0.1.0-alpha.14] - 2026-12-05
 
 ### Fixed
@@ -152,7 +166,8 @@ live in [`docs/releases/`](docs/releases/).
 - Draggable toolbar (horizontal/vertical, remembers its position), tray icon, global shortcuts.
 - Windows, macOS and Linux installers published to GitHub Releases.
 
-[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.14...HEAD
+[Unreleased]: https://github.com/omerturantr/markly/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.14...v0.2.0
 [0.1.0-alpha.14]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.13...v0.1.0-alpha.14
 [0.1.0-alpha.13]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.12...v0.1.0-alpha.13
 [0.1.0-alpha.12]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.11...v0.1.0-alpha.12
