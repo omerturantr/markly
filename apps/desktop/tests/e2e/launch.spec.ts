@@ -461,3 +461,12 @@ test('every click on the drawing layer lifts the toolbar back on top', async () 
   await drag(overlay, [200, 200], [260, 220], 4);
   await expect.poll(() => hook((h) => h.raiseCount())).toBeGreaterThanOrEqual(before + 2);
 });
+
+test('color swatches keep their color on hover', async () => {
+  const toolbar = await windowByTitle('Markly Toolbar');
+  const swatch = toolbar.getByRole('radio', { name: 'Color 4' });
+  await swatch.hover();
+  await expect
+    .poll(() => swatch.evaluate((el) => getComputedStyle(el).backgroundColor))
+    .toBe('rgb(52, 199, 89)');
+});

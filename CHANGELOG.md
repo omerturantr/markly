@@ -7,6 +7,13 @@ live in [`docs/releases/`](docs/releases/).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.14] - 2026-12-05
+
+### Fixed
+
+- Color swatches turned black on hover: the generic toolbar button hover style replaced the
+  swatch color. Swatches now keep their color and grow slightly on hover.
+
 ## [0.1.0-alpha.13] - 2026-12-05
 
 ### Fixed
@@ -145,7 +152,8 @@ live in [`docs/releases/`](docs/releases/).
 - Draggable toolbar (horizontal/vertical, remembers its position), tray icon, global shortcuts.
 - Windows, macOS and Linux installers published to GitHub Releases.
 
-[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.13...HEAD
+[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.14...HEAD
+[0.1.0-alpha.14]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.13...v0.1.0-alpha.14
 [0.1.0-alpha.13]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.12...v0.1.0-alpha.13
 [0.1.0-alpha.12]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.11...v0.1.0-alpha.12
 [0.1.0-alpha.11]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.10...v0.1.0-alpha.11
