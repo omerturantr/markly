@@ -1,0 +1,24 @@
+name: Sync release notes
+
+# One-off: copy docs/releases/<tag>.md into the matching, already published GitHub Releases.
+on:
+  push:
+    branches: [maintenance/release-notes]
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for f in docs/releases/v*.md; do
+            tag=$(basename "$f" .md)
+            if gh release view "$tag" >/dev/null 2>&1; then
+              gh release edit "$tag" --notes-file "$f" && echo "updated $tag"
+            fi
+          done
