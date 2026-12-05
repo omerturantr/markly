@@ -7,6 +7,7 @@ body.overlay {
   background: transparent;
   user-select: none;
 }
+#board,
 canvas {
   position: fixed;
   inset: 0;
@@ -14,8 +15,38 @@ canvas {
   height: 100vh;
   display: block;
 }
+#board {
+  background: transparent;
+}
+body.board-white #board {
+  background: #fdfdfb;
+}
+body.board-black #board {
+  background: #141416;
+}
 body.drawing {
   cursor: crosshair;
+}
+body.drawing.tool-text {
+  cursor: text;
+}
+body.drawing.tool-eraser {
+  cursor: none;
+}
+#text-editor {
+  position: fixed;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 1px dashed color-mix(in srgb, var(--text-color, #ff3b30) 70%, transparent);
+  outline-offset: 4px;
+  background: transparent;
+  color: var(--text-color, #ff3b30);
+  resize: none;
+  overflow: hidden;
+  white-space: pre;
+  line-height: 1.25;
+  caret-color: var(--text-color, #ff3b30);
 }
 #frame {
   position: fixed;

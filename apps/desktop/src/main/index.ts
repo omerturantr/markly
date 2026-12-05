@@ -1,9 +1,9 @@
 import { app, BrowserWindow, Notification } from 'electron';
 import { electronApp, optimizer } from '@electron-toolkit/utils';
 import log from 'electron-log/main';
-import { IpcChannels, type CanvasRequest, type DrawMode } from '@markly/shared';
+import { BOARD_CYCLE, IpcChannels, isToolId, type ActionId, type DrawMode } from '@markly/shared';
 import { registerIpc } from './ipc';
-import { registerShortcuts } from './shortcuts';
+import { initShortcuts } from './shortcuts';
 import { state } from './state';
 import { store } from './store';
 import { createTray, refreshTray } from './tray';
@@ -12,13 +12,12 @@ import {
   destroyOverlays,
   getOverlays,
   hideOverlays,
-  overlaysVisible,
   showOverlays,
   syncOverlays,
   watchDisplays,
 } from './windows/overlay';
 import { openSettings } from './windows/settings';
-import { createToolbar, getToolbar, showToolbar } from './windows/toolbar';
+import { createToolbar, getToolbar, hideToolbar, showToolbar } from './windows/toolbar';
 
 log.initialize();
 log.errorHandler.startCatching();
@@ -35,35 +34,67 @@ if (process.platform === 'linux') app.commandLine.appendSwitch('enable-transpare
 let quitting = false;
 
 function setMode(mode: DrawMode): void {
+  if (mode === 'draw' && !state.visible) setVisible(true);
   state.setMode(mode);
   applyModeToOverlays(mode);
   if (mode === 'draw') getToolbar()?.moveTop();
   refreshTray();
 }
 
-function toggleMode(): void {
-  setMode(state.mode === 'draw' ? 'click-through' : 'draw');
+function setVisible(visible: boolean): void {
+  if (!visible && state.mode === 'draw') setMode('click-through');
+  if (visible) showOverlays();
+  else hideOverlays();
+  state.setVisible(visible);
+  refreshTray();
 }
 
-function canvasRequest(request: CanvasRequest): void {
+function canvasCommand(action: 'undo' | 'redo' | 'clearAll'): void {
   const overlays = getOverlays();
-  if (request === 'clear-all') {
+  if (action === 'clearAll') {
     for (const win of overlays.values()) win.webContents.send(IpcChannels.canvasCommand, 'clear');
     return;
   }
-  const displayId = request === 'undo' ? state.takeUndo() : state.takeRedo();
+  const displayId = action === 'undo' ? state.takeUndo() : state.takeRedo();
   if (displayId === null) return;
-  overlays.get(displayId)?.webContents.send(IpcChannels.canvasCommand, request);
+  overlays.get(displayId)?.webContents.send(IpcChannels.canvasCommand, action);
 }
 
-function toggleOverlays(): void {
-  if (overlaysVisible()) {
-    setMode('click-through');
-    hideOverlays();
-  } else {
-    showOverlays();
+/**
+ * Single entry point for every shortcut, toolbar button and in-overlay key.
+ * `global` presses of the active tool toggle drawing off, so one shortcut starts and stops.
+ */
+function runAction(action: ActionId, source: 'global' | 'ui' | 'key'): void {
+  if (isToolId(action)) {
+    if (source === 'global' && state.mode === 'draw' && state.tool.tool === action) {
+      setMode('click-through');
+      return;
+    }
+    state.setTool({ tool: action });
+    setMode('draw');
+    return;
   }
-  refreshTray();
+  switch (action) {
+    case 'cursor':
+      setMode('click-through');
+      break;
+    case 'undo':
+    case 'redo':
+    case 'clearAll':
+      canvasCommand(action);
+      break;
+    case 'whiteboard':
+      if (!state.visible) setVisible(true);
+      state.setBoard(BOARD_CYCLE[state.board]);
+      break;
+    case 'hideShow':
+      setVisible(!state.visible);
+      break;
+    case 'toolbar':
+      if (getToolbar()?.isVisible()) hideToolbar();
+      else showToolbar();
+      break;
+  }
 }
 
 app.on('second-instance', () => showToolbar());
@@ -76,27 +107,26 @@ void app.whenReady().then(() => {
   electronApp.setAppUserModelId('dev.omerturan.markly');
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window));
 
-  registerIpc({ setMode, toggleMode, canvasRequest });
+  registerIpc({ setMode, runAction });
   syncOverlays();
   watchDisplays(() => getToolbar()?.moveTop());
   createToolbar();
 
   createTray({
     isDrawing: () => state.mode === 'draw',
-    toggleDraw: toggleMode,
-    overlaysVisible,
-    toggleOverlays,
+    toggleDraw: () => setMode(state.mode === 'draw' ? 'click-through' : 'draw'),
+    overlaysVisible: () => state.visible,
+    toggleOverlays: () => setVisible(!state.visible),
     showToolbar,
-    clearAll: () => canvasRequest('clear-all'),
-    openSettings,
+    clearAll: () => canvasCommand('clearAll'),
+    openSettings: () => {
+      setMode('click-through');
+      openSettings();
+    },
     quit: () => app.quit(),
   });
 
-  registerShortcuts(store.get('shortcuts'), {
-    toggleDraw: toggleMode,
-    toggleClickThrough: () => setMode(state.mode === 'click-through' ? 'draw' : 'click-through'),
-    clearAll: () => canvasRequest('clear-all'),
-  });
+  initShortcuts((action) => runAction(action, 'global'));
 
   if (!store.get('firstRunDone')) {
     store.set('firstRunDone', true);
@@ -104,7 +134,7 @@ void app.whenReady().then(() => {
     if (Notification.isSupported()) {
       new Notification({
         title: 'Markly is running',
-        body: `Press ${mod}+Shift+D to draw, Esc to stop. Markly lives in the ${process.platform === 'darwin' ? 'menu bar' : 'system tray'}.`,
+        body: `Press ${mod}+Shift+D to draw, Esc to stop. Change shortcuts in Settings (gear icon on the toolbar).`,
       }).show();
     }
   }
@@ -114,7 +144,10 @@ void app.whenReady().then(() => {
   if (process.env.MARKLY_E2E === '1') {
     (globalThis as Record<string, unknown>).__markly = {
       setMode,
+      runAction: (a: ActionId) => runAction(a, 'global'),
       getMode: () => state.mode,
+      getTool: () => state.tool.tool,
+      getBoard: () => state.board,
       overlayCount: () => getOverlays().size,
       toolbarVisible: () => !!getToolbar()?.isVisible(),
     };

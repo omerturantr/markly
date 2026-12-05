@@ -2,23 +2,33 @@
  * Single source of truth for IPC channel names and their payload/return types.
  * main registers handlers by these names; preload exposes typed wrappers.
  */
-import type { DrawMode, ToolState } from './tools';
+import type { ActionId, ShortcutConflict, ShortcutMap } from './shortcuts';
+import type { BoardMode, DrawMode, ToolState } from './tools';
 
 export const IpcChannels = {
   appGetInfo: 'app:get-info',
-  modeSet: 'mode:set',
-  modeToggle: 'mode:toggle',
-  modeChanged: 'mode:changed',
+  actionRun: 'action:run',
   modeGet: 'mode:get',
+  modeSet: 'mode:set',
+  modeChanged: 'mode:changed',
   toolGet: 'tool:get',
   toolSet: 'tool:set',
   toolChanged: 'tool:changed',
-  canvasRequest: 'canvas:request',
+  boardGet: 'board:get',
+  boardChanged: 'board:changed',
+  visibilityGet: 'visibility:get',
+  visibilityChanged: 'visibility:changed',
   canvasCommand: 'canvas:command',
   canvasDidAction: 'canvas:did-action',
   historyGet: 'history:get',
   historyChanged: 'history:changed',
-  overlayGetDisplay: 'overlay:get-display',
+  shortcutsGet: 'shortcuts:get',
+  shortcutsSet: 'shortcuts:set',
+  shortcutsReset: 'shortcuts:reset',
+  shortcutsChanged: 'shortcuts:changed',
+  shortcutsSuspend: 'shortcuts:suspend',
+  settingsOpen: 'settings:open',
+  logOpenFolder: 'log:open-folder',
   toolbarGetState: 'toolbar:get-state',
   toolbarSetOrientation: 'toolbar:set-orientation',
   toolbarHide: 'toolbar:hide',
@@ -35,17 +45,10 @@ export interface AppInfo {
 
 /** Commands the main process sends to one overlay. */
 export type CanvasCommand = 'undo' | 'redo' | 'clear';
-/** What a renderer may ask the coordinator (main) to do. */
-export type CanvasRequest = 'undo' | 'redo' | 'clear-all';
 
 export interface HistoryState {
   canUndo: boolean;
   canRedo: boolean;
-}
-
-export interface OverlayDisplayInfo {
-  displayId: number;
-  scaleFactor: number;
 }
 
 export type ToolbarOrientation = 'horizontal' | 'vertical';
@@ -54,28 +57,54 @@ export interface ToolbarState {
   orientation: ToolbarOrientation;
 }
 
+export interface ShortcutsState {
+  map: ShortcutMap;
+  platform: string;
+  conflicts: ShortcutConflict[];
+  /** Global shortcuts the OS refused (usually taken by another app). */
+  failed: ActionId[];
+  /** Global shortcuts rejected by validation, with the reason. */
+  invalid: Partial<Record<ActionId, string>>;
+}
+
 /** Shape of the API exposed on window.markly by the preload script. */
 export interface MarklyApi {
+  platform: string;
   getAppInfo(): Promise<AppInfo>;
+
+  /** Run any shortcut-able action (select tool, undo, clear, ...). */
+  runAction(action: ActionId): void;
 
   getMode(): Promise<DrawMode>;
   setMode(mode: DrawMode): Promise<void>;
-  toggleMode(): Promise<void>;
   onModeChanged(cb: (mode: DrawMode) => void): () => void;
 
   getTool(): Promise<ToolState>;
   setTool(patch: Partial<ToolState>): void;
   onToolChanged(cb: (tool: ToolState) => void): () => void;
 
-  requestCanvas(request: CanvasRequest): void;
+  getBoard(): Promise<BoardMode>;
+  onBoardChanged(cb: (board: BoardMode) => void): () => void;
+
+  getVisibility(): Promise<boolean>;
+  onVisibilityChanged(cb: (visible: boolean) => void): () => void;
+
   onCanvasCommand(cb: (command: CanvasCommand) => void): () => void;
-  /** Overlay reports that it committed an undoable action (stroke, clear). */
+  /** Overlay reports that it committed an undoable action (stroke, shape, erase, clear). */
   didCanvasAction(): void;
 
   getHistory(): Promise<HistoryState>;
   onHistoryChanged(cb: (state: HistoryState) => void): () => void;
 
-  getOverlayDisplay(): Promise<OverlayDisplayInfo>;
+  getShortcuts(): Promise<ShortcutsState>;
+  setShortcuts(map: ShortcutMap): Promise<ShortcutsState>;
+  resetShortcuts(): Promise<ShortcutsState>;
+  onShortcutsChanged(cb: (state: ShortcutsState) => void): () => void;
+  /** Pause global shortcuts while the settings window records a new one. */
+  suspendShortcuts(suspended: boolean): void;
+
+  openSettings(): void;
+  openLogFolder(): void;
 
   getToolbarState(): Promise<ToolbarState>;
   setToolbarOrientation(orientation: ToolbarOrientation): void;

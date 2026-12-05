@@ -1,43 +1,81 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
+  ACTION_LABELS,
+  DEFAULT_SHORTCUTS,
   DEFAULT_TOOL_STATE,
   PRESET_COLORS,
   STROKE_WIDTHS,
+  formatAccelerator,
+  type ActionId,
+  type BoardMode,
   type DrawMode,
   type HistoryState,
+  type ShortcutMap,
   type ToolbarOrientation,
+  type ToolId,
   type ToolState,
 } from '@markly/shared';
 import {
+  ArrowIcon,
+  BoardIcon,
   CloseIcon,
+  EllipseIcon,
+  EraserIcon,
+  EyeIcon,
+  EyeOffIcon,
+  GearIcon,
   GripIcon,
+  HighlighterIcon,
+  LineIcon,
+  MarkerIcon,
   PenIcon,
   PointerIcon,
+  RectIcon,
   RedoIcon,
   RotateIcon,
+  TextIcon,
   TrashIcon,
   UndoIcon,
 } from './icons';
 
 const api = window.markly;
-const isMac = navigator.userAgent.includes('Mac');
-const mod = isMac ? '⌘' : 'Ctrl';
+
+const TOOLS: [ToolId, () => ReactNode][] = [
+  ['pen', PenIcon],
+  ['highlighter', HighlighterIcon],
+  ['eraser', EraserIcon],
+  ['line', LineIcon],
+  ['arrow', ArrowIcon],
+  ['rectangle', RectIcon],
+  ['ellipse', EllipseIcon],
+  ['text', TextIcon],
+  ['marker', MarkerIcon],
+];
 
 export function Toolbar() {
   const [mode, setMode] = useState<DrawMode>('click-through');
   const [tool, setTool] = useState<ToolState>(DEFAULT_TOOL_STATE);
   const [history, setHistory] = useState<HistoryState>({ canUndo: false, canRedo: false });
+  const [board, setBoard] = useState<BoardMode>('off');
+  const [visible, setVisible] = useState(true);
+  const [shortcuts, setShortcuts] = useState<ShortcutMap>(DEFAULT_SHORTCUTS);
   const [orientation, setOrientation] = useState<ToolbarOrientation>('horizontal');
 
   useEffect(() => {
     void api.getMode().then(setMode);
     void api.getTool().then(setTool);
     void api.getHistory().then(setHistory);
+    void api.getBoard().then(setBoard);
+    void api.getVisibility().then(setVisible);
+    void api.getShortcuts().then((s) => setShortcuts(s.map));
     void api.getToolbarState().then((s) => setOrientation(s.orientation));
     const offs = [
       api.onModeChanged(setMode),
       api.onToolChanged(setTool),
       api.onHistoryChanged(setHistory),
+      api.onBoardChanged(setBoard),
+      api.onVisibilityChanged(setVisible),
+      api.onShortcutsChanged((s) => setShortcuts(s.map)),
     ];
     return () => offs.forEach((off) => off());
   }, []);
@@ -55,11 +93,20 @@ export function Toolbar() {
     return () => observer.disconnect();
   }, []);
 
+  /** "Pen (P · Ctrl+Shift+D)" */
+  const tip = (action: ActionId, label = ACTION_LABELS[action]) => {
+    const { key, global } = shortcuts[action];
+    const keys = [key, global].filter(Boolean).map((a) => formatAccelerator(a, api.platform));
+    return keys.length ? `${label} (${keys.join(' · ')})` : label;
+  };
+
   const toggleOrientation = () => {
     const next = orientation === 'horizontal' ? 'vertical' : 'horizontal';
     setOrientation(next);
     api.setToolbarOrientation(next);
   };
+
+  const drawing = mode === 'draw';
 
   return (
     <div
@@ -73,27 +120,35 @@ export function Toolbar() {
         <GripIcon />
       </div>
 
-      <div className="group">
+      <div className="group tools" role="radiogroup" aria-label="Tool">
         <button
           type="button"
-          className={mode === 'draw' ? 'active' : ''}
-          aria-pressed={mode === 'draw'}
-          title={`Draw (${mod}+Shift+D)`}
-          aria-label="Draw mode"
-          onClick={() => void api.setMode('draw')}
-        >
-          <PenIcon />
-        </button>
-        <button
-          type="button"
-          className={mode === 'click-through' ? 'active' : ''}
-          aria-pressed={mode === 'click-through'}
-          title={`Click through, keep drawings (${mod}+Shift+C)`}
+          role="radio"
+          aria-checked={!drawing}
+          className={!drawing ? 'active' : ''}
+          title={tip('cursor', 'Cursor: click through, drawings stay')}
           aria-label="Click-through mode"
-          onClick={() => void api.setMode('click-through')}
+          onClick={() => api.runAction('cursor')}
         >
           <PointerIcon />
         </button>
+        {TOOLS.map(([id, Icon]) => {
+          const selected = drawing && tool.tool === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              className={selected ? 'active' : ''}
+              title={tip(id)}
+              aria-label={ACTION_LABELS[id]}
+              onClick={() => api.runAction(id)}
+            >
+              <Icon />
+            </button>
+          );
+        })}
       </div>
 
       <div className="sep" />
@@ -108,7 +163,7 @@ export function Toolbar() {
             aria-label={`Color ${i + 1}`}
             title={`${i + 1}`}
             className={`swatch ${tool.color === color ? 'selected' : ''}`}
-            style={{ '--swatch': color } as React.CSSProperties}
+            style={{ '--swatch': color } as CSSProperties}
             onClick={() => api.setTool({ color })}
           />
         ))}
@@ -116,7 +171,7 @@ export function Toolbar() {
 
       <div className="sep" />
 
-      <div className="group" role="radiogroup" aria-label="Stroke width">
+      <div className="group widths" role="radiogroup" aria-label="Stroke width">
         {STROKE_WIDTHS.map((width) => (
           <button
             key={width}
@@ -130,8 +185,8 @@ export function Toolbar() {
             <span
               className="dot"
               style={{
-                width: Math.min(18, width + 2),
-                height: Math.min(18, width + 2),
+                width: Math.min(16, width + 2),
+                height: Math.min(16, width + 2),
                 background: tool.color,
               }}
             />
@@ -145,34 +200,61 @@ export function Toolbar() {
         <button
           type="button"
           disabled={!history.canUndo}
-          title={`Undo (${mod}+Z)`}
+          title={tip('undo')}
           aria-label="Undo"
-          onClick={() => api.requestCanvas('undo')}
+          onClick={() => api.runAction('undo')}
         >
           <UndoIcon />
         </button>
         <button
           type="button"
           disabled={!history.canRedo}
-          title={`Redo (${mod}+Y)`}
+          title={tip('redo')}
           aria-label="Redo"
-          onClick={() => api.requestCanvas('redo')}
+          onClick={() => api.runAction('redo')}
         >
           <RedoIcon />
         </button>
         <button
           type="button"
-          title={`Clear all (${mod}+Shift+X)`}
+          title={tip('clearAll')}
           aria-label="Clear all"
-          onClick={() => api.requestCanvas('clear-all')}
+          onClick={() => api.runAction('clearAll')}
         >
           <TrashIcon />
+        </button>
+        <button
+          type="button"
+          className={board !== 'off' ? `active board-${board}` : ''}
+          aria-pressed={board !== 'off'}
+          title={tip('whiteboard', `Whiteboard / blackboard (now: ${board})`)}
+          aria-label="Whiteboard"
+          onClick={() => api.runAction('whiteboard')}
+        >
+          <BoardIcon />
+        </button>
+        <button
+          type="button"
+          aria-pressed={!visible}
+          title={tip('hideShow', visible ? 'Hide drawings' : 'Show drawings')}
+          aria-label={visible ? 'Hide drawings' : 'Show drawings'}
+          onClick={() => api.runAction('hideShow')}
+        >
+          {visible ? <EyeIcon /> : <EyeOffIcon />}
         </button>
       </div>
 
       <div className="sep" />
 
       <div className="group">
+        <button
+          type="button"
+          title="Settings & shortcuts"
+          aria-label="Settings"
+          onClick={() => api.openSettings()}
+        >
+          <GearIcon />
+        </button>
         <button
           type="button"
           title="Rotate toolbar"

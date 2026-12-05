@@ -3,9 +3,12 @@ import { applyToolPatch, DEFAULT_TOOL_STATE } from './tools';
 
 describe('applyToolPatch', () => {
   it('accepts valid values', () => {
-    expect(applyToolPatch(DEFAULT_TOOL_STATE, { color: '#00FF00', width: 8 })).toMatchObject({
+    expect(
+      applyToolPatch(DEFAULT_TOOL_STATE, { color: '#00FF00', width: 8, tool: 'arrow' }),
+    ).toMatchObject({
       color: '#00ff00',
       width: 8,
+      tool: 'arrow',
     });
   });
   it('rejects invalid values', () => {

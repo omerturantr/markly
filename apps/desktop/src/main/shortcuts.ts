@@ -1,41 +1,98 @@
 import { globalShortcut, Notification } from 'electron';
 import log from 'electron-log/main';
-import { findShortcutConflicts, type ShortcutAction, type ShortcutMap } from '@markly/shared';
+import {
+  ACTION_IDS,
+  ACTION_LABELS,
+  findShortcutConflicts,
+  formatAccelerator,
+  mergeShortcuts,
+  validateGlobalAccelerator,
+  type ActionId,
+  type ShortcutMap,
+  type ShortcutsState,
+} from '@markly/shared';
+import { store } from './store';
 
-export type ShortcutHandlers = Record<ShortcutAction, () => void>;
+type Runner = (action: ActionId) => void;
 
-export interface ShortcutReport {
-  failed: ShortcutAction[];
-  conflicts: ShortcutAction[][];
+let current: ShortcutsState | null = null;
+let runner: Runner = () => {};
+let suspended = false;
+
+export function initShortcuts(run: Runner): ShortcutsState {
+  runner = run;
+  return applyShortcuts(mergeShortcuts(store.get('shortcuts')), { notify: true });
 }
 
-/** Registers global shortcuts; reports ones taken by another app or duplicated internally. */
-export function registerShortcuts(map: ShortcutMap, handlers: ShortcutHandlers): ShortcutReport {
-  globalShortcut.unregisterAll();
-  const conflicts = findShortcutConflicts(map);
-  const failed: ShortcutAction[] = [];
-  const skip = new Set(conflicts.flatMap((group) => group.slice(1)));
+export function getShortcutsState(): ShortcutsState {
+  return current ?? applyShortcuts(mergeShortcuts(store.get('shortcuts')), { notify: false });
+}
 
-  for (const [action, accelerator] of Object.entries(map) as [ShortcutAction, string][]) {
-    if (!accelerator || skip.has(action)) continue;
+/**
+ * Validates, persists and registers a shortcut map. Global shortcuts that are invalid,
+ * duplicated or refused by the OS are reported back instead of failing silently.
+ */
+export function applyShortcuts(map: ShortcutMap, opts: { notify: boolean }): ShortcutsState {
+  const clean = mergeShortcuts(map);
+  store.set('shortcuts', clean);
+  const platform = process.platform;
+  const conflicts = findShortcutConflicts(clean, platform);
+  const invalid: Partial<Record<ActionId, string>> = {};
+  for (const action of ACTION_IDS) {
+    const reason = validateGlobalAccelerator(clean[action].global);
+    if (reason) invalid[action] = reason;
+  }
+  current = { map: clean, platform, conflicts, invalid, failed: [] };
+  if (!suspended) current.failed = registerAll();
+
+  if (opts.notify && (current.failed.length || current.conflicts.length)) {
+    const lines = [
+      ...current.failed.map(
+        (a) =>
+          `${formatAccelerator(clean[a].global, platform)} (${ACTION_LABELS[a]}) is used by another app.`,
+      ),
+      ...current.conflicts.map(
+        (c) => `${c.actions.map((a) => ACTION_LABELS[a]).join(' and ')} share a shortcut.`,
+      ),
+    ];
+    log.warn('shortcut problems:', lines);
+    if (Notification.isSupported()) {
+      new Notification({
+        title: 'Markly: shortcut conflict',
+        body: `${lines.join('\n')}\nChange it in Settings.`,
+      }).show();
+    }
+  }
+  return current;
+}
+
+function registerAll(): ActionId[] {
+  globalShortcut.unregisterAll();
+  if (!current) return [];
+  const { map, conflicts, invalid } = current;
+  // For duplicated globals only the first action gets the shortcut.
+  const skip = new Set(
+    conflicts.filter((c) => c.kind === 'global').flatMap((c) => c.actions.slice(1)),
+  );
+  const failed: ActionId[] = [];
+  for (const action of ACTION_IDS) {
+    const accelerator = map[action].global;
+    if (!accelerator || skip.has(action) || invalid[action]) continue;
     let ok = false;
     try {
-      ok = globalShortcut.register(accelerator, handlers[action]);
+      ok = globalShortcut.register(accelerator, () => runner(action));
     } catch (error) {
       log.warn(`invalid accelerator ${accelerator}`, error);
     }
     if (!ok) failed.push(action);
   }
+  return failed;
+}
 
-  if (failed.length || conflicts.length) {
-    const lines = [
-      ...failed.map((a) => `${map[a]} is already used by another app (${a}).`),
-      ...conflicts.map((g) => `${g.join(' and ')} share the same shortcut.`),
-    ];
-    log.warn('shortcut problems:', lines);
-    if (Notification.isSupported()) {
-      new Notification({ title: 'Markly: shortcut conflict', body: lines.join('\n') }).show();
-    }
-  }
-  return { failed, conflicts };
+/** While the settings window records a new shortcut, existing ones must not fire. */
+export function suspendShortcuts(value: boolean): void {
+  if (value === suspended) return;
+  suspended = value;
+  if (suspended) globalShortcut.unregisterAll();
+  else if (current) current.failed = registerAll();
 }

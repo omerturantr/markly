@@ -9,25 +9,39 @@ function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
 
 // Only whitelisted, typed functions are exposed. No raw ipcRenderer access.
 const api: MarklyApi = {
+  platform: process.platform,
   getAppInfo: () => ipcRenderer.invoke(IpcChannels.appGetInfo),
+
+  runAction: (action) => ipcRenderer.send(IpcChannels.actionRun, action),
 
   getMode: () => ipcRenderer.invoke(IpcChannels.modeGet),
   setMode: (mode) => ipcRenderer.invoke(IpcChannels.modeSet, mode),
-  toggleMode: () => ipcRenderer.invoke(IpcChannels.modeToggle),
   onModeChanged: (cb) => subscribe(IpcChannels.modeChanged, cb),
 
   getTool: () => ipcRenderer.invoke(IpcChannels.toolGet),
   setTool: (patch) => ipcRenderer.send(IpcChannels.toolSet, patch),
   onToolChanged: (cb) => subscribe(IpcChannels.toolChanged, cb),
 
-  requestCanvas: (request) => ipcRenderer.send(IpcChannels.canvasRequest, request),
+  getBoard: () => ipcRenderer.invoke(IpcChannels.boardGet),
+  onBoardChanged: (cb) => subscribe(IpcChannels.boardChanged, cb),
+
+  getVisibility: () => ipcRenderer.invoke(IpcChannels.visibilityGet),
+  onVisibilityChanged: (cb) => subscribe(IpcChannels.visibilityChanged, cb),
+
   onCanvasCommand: (cb) => subscribe(IpcChannels.canvasCommand, cb),
   didCanvasAction: () => ipcRenderer.send(IpcChannels.canvasDidAction),
 
   getHistory: () => ipcRenderer.invoke(IpcChannels.historyGet),
   onHistoryChanged: (cb) => subscribe(IpcChannels.historyChanged, cb),
 
-  getOverlayDisplay: () => ipcRenderer.invoke(IpcChannels.overlayGetDisplay),
+  getShortcuts: () => ipcRenderer.invoke(IpcChannels.shortcutsGet),
+  setShortcuts: (map) => ipcRenderer.invoke(IpcChannels.shortcutsSet, map),
+  resetShortcuts: () => ipcRenderer.invoke(IpcChannels.shortcutsReset),
+  onShortcutsChanged: (cb) => subscribe(IpcChannels.shortcutsChanged, cb),
+  suspendShortcuts: (suspended) => ipcRenderer.send(IpcChannels.shortcutsSuspend, suspended),
+
+  openSettings: () => ipcRenderer.send(IpcChannels.settingsOpen),
+  openLogFolder: () => ipcRenderer.send(IpcChannels.logOpenFolder),
 
   getToolbarState: () => ipcRenderer.invoke(IpcChannels.toolbarGetState),
   setToolbarOrientation: (orientation) =>

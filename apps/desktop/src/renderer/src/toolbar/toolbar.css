@@ -41,7 +41,8 @@ body.toolbar-body {
   align-items: center;
 }
 .vertical .group {
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, 32px);
 }
 .colors {
   display: grid;
@@ -49,7 +50,8 @@ body.toolbar-body {
   gap: 4px;
 }
 .vertical .colors {
-  grid-template-columns: repeat(2, 16px);
+  grid-template-columns: repeat(4, 16px);
+  justify-content: center;
 }
 .sep {
   width: 1px;
@@ -116,7 +118,19 @@ button:disabled {
     0 0 0 4px #e4e4e7;
 }
 .width {
-  width: 26px;
+  width: 24px;
+}
+.vertical .widths {
+  grid-template-columns: repeat(3, 24px);
+  justify-content: center;
+}
+button.board-white {
+  background: rgba(255, 255, 255, 0.85);
+  color: #18181b;
+}
+button.board-black {
+  background: #000;
+  color: #fff;
 }
 .dot {
   display: block;

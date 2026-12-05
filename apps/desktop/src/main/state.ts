@@ -1,5 +1,11 @@
 import { EventEmitter } from 'node:events';
-import { applyToolPatch, type DrawMode, type HistoryState, type ToolState } from '@markly/shared';
+import {
+  applyToolPatch,
+  type BoardMode,
+  type DrawMode,
+  type HistoryState,
+  type ToolState,
+} from '@markly/shared';
 import { store } from './store';
 
 /**
@@ -10,10 +16,14 @@ import { store } from './store';
 class AppState extends EventEmitter<{
   mode: [DrawMode];
   tool: [ToolState];
+  board: [BoardMode];
+  visible: [boolean];
   history: [HistoryState];
 }> {
   mode: DrawMode = 'click-through';
   tool: ToolState = applyToolPatch(store.get('tool'), {});
+  board: BoardMode = 'off';
+  visible = true;
   private undoStack: number[] = [];
   private redoStack: number[] = [];
 
@@ -27,6 +37,18 @@ class AppState extends EventEmitter<{
     this.tool = applyToolPatch(this.tool, patch);
     store.set('tool', this.tool);
     this.emit('tool', this.tool);
+  }
+
+  setBoard(board: BoardMode): void {
+    if (board === this.board) return;
+    this.board = board;
+    this.emit('board', board);
+  }
+
+  setVisible(visible: boolean): void {
+    if (visible === this.visible) return;
+    this.visible = visible;
+    this.emit('visible', visible);
   }
 
   recordAction(displayId: number): void {

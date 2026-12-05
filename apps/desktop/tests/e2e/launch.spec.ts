@@ -1,8 +1,17 @@
-import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test';
+import {
+  _electron as electron,
+  expect,
+  test,
+  type ElectronApplication,
+  type Page,
+} from '@playwright/test';
 
 type Hooks = {
   setMode(mode: 'draw' | 'click-through'): void;
+  runAction(action: string): void;
   getMode(): string;
+  getTool(): string;
+  getBoard(): string;
   overlayCount(): number;
   toolbarVisible(): boolean;
 };
@@ -28,12 +37,33 @@ const hook = <R>(fn: (h: Hooks) => R) =>
     return new Function('h', `return (${src})(h)`)(h);
   }, fn.toString()) as Promise<R>;
 
-async function windowByTitle(title: string) {
+async function windowByTitle(title: string): Promise<Page> {
   await expect
     .poll(async () => (await Promise.all(app.windows().map((w) => w.title()))).includes(title))
     .toBe(true);
   for (const w of app.windows()) if ((await w.title()) === title) return w;
   throw new Error(`no window titled ${title}`);
+}
+
+type OverlayHook = { elementCount(): number; kinds(): string[] };
+const overlayHook = <R>(overlay: Page, fn: (h: OverlayHook) => R) =>
+  overlay.evaluate(
+    (src) =>
+      new Function('h', `return (${src})(h)`)(
+        (globalThis as unknown as { __marklyOverlay: OverlayHook }).__marklyOverlay,
+      ),
+    fn.toString(),
+  ) as Promise<R>;
+
+async function drag(page: Page, from: [number, number], to: [number, number], steps = 10) {
+  await page.mouse.move(...from);
+  await page.mouse.down();
+  for (let i = 1; i <= steps; i++)
+    await page.mouse.move(
+      from[0] + ((to[0] - from[0]) * i) / steps,
+      from[1] + ((to[1] - from[1]) * i) / steps,
+    );
+  await page.mouse.up();
 }
 
 test('launches with an overlay per display and a toolbar', async () => {
@@ -43,38 +73,131 @@ test('launches with an overlay per display and a toolbar', async () => {
   expect(await hook((h) => h.getMode())).toBe('click-through');
 });
 
-test('draw mode: a stroke is recorded, undone and redone', async () => {
+test('pen: draw, undo, redo, click-through keeps the drawing, clear', async () => {
   const overlay = await windowByTitle('Markly Overlay');
   const toolbar = await windowByTitle('Markly Toolbar');
-  const count = () =>
-    overlay.evaluate(() =>
-      (
-        globalThis as unknown as { __marklyOverlay: { elementCount(): number } }
-      ).__marklyOverlay.elementCount(),
-    );
+  const count = () => overlayHook(overlay, (h) => h.elementCount());
 
-  await toolbar.getByRole('button', { name: 'Draw mode' }).click();
+  await toolbar.getByRole('radio', { name: 'Pen' }).click();
   await expect.poll(() => hook((h) => h.getMode())).toBe('draw');
   await expect(overlay.locator('body')).toHaveClass(/drawing/);
 
-  await overlay.mouse.move(100, 100);
-  await overlay.mouse.down();
-  for (let i = 1; i <= 10; i++) await overlay.mouse.move(100 + i * 15, 100 + i * 8);
-  await overlay.mouse.up();
+  await drag(overlay, [100, 100], [250, 180]);
   await expect.poll(count).toBe(1);
 
-  await expect(toolbar.getByRole('button', { name: 'Undo' })).toBeEnabled();
   await toolbar.getByRole('button', { name: 'Undo' }).click();
   await expect.poll(count).toBe(0);
   await toolbar.getByRole('button', { name: 'Redo' }).click();
   await expect.poll(count).toBe(1);
 
-  // Click-through keeps the drawing on screen.
-  await toolbar.getByRole('button', { name: 'Click-through mode' }).click();
+  await toolbar.getByRole('radio', { name: 'Click-through mode' }).click();
   await expect.poll(() => hook((h) => h.getMode())).toBe('click-through');
   await expect(overlay.locator('body')).not.toHaveClass(/drawing/);
   expect(await count()).toBe(1);
 
   await toolbar.getByRole('button', { name: 'Clear all' }).click();
   await expect.poll(count).toBe(0);
+});
+
+test('every tool creates its element; eraser and keys work', async () => {
+  const overlay = await windowByTitle('Markly Overlay');
+  const toolbar = await windowByTitle('Markly Toolbar');
+  const kinds = () => overlayHook(overlay, (h) => h.kinds());
+
+  await toolbar.getByRole('radio', { name: 'Highlighter' }).click();
+  await drag(overlay, [60, 60], [200, 60]);
+  await expect.poll(kinds).toEqual(['stroke']);
+
+  // Switch tools with keys while drawing.
+  await overlay.keyboard.press('r');
+  await expect.poll(() => hook((h) => h.getTool())).toBe('rectangle');
+  await drag(overlay, [300, 100], [420, 200]);
+  await overlay.keyboard.press('a');
+  await drag(overlay, [80, 300], [220, 250]);
+  await overlay.keyboard.press('l');
+  await drag(overlay, [80, 380], [220, 380]);
+  await overlay.keyboard.press('o');
+  await drag(overlay, [450, 300], [560, 380]);
+  await expect.poll(kinds).toEqual(['stroke', 'rectangle', 'arrow', 'line', 'ellipse']);
+
+  await overlay.keyboard.press('n');
+  await overlay.mouse.click(500, 60);
+  await overlay.mouse.click(540, 60);
+  await expect
+    .poll(kinds)
+    .toEqual(['stroke', 'rectangle', 'arrow', 'line', 'ellipse', 'marker', 'marker']);
+
+  await overlay.keyboard.press('t');
+  await overlay.mouse.click(300, 420);
+  await overlay.keyboard.type('Hello');
+  await overlay.keyboard.press('Enter');
+  await expect.poll(async () => (await kinds()).includes('text')).toBe(true);
+
+  // Eraser: drag across the rectangle's left edge removes only the rectangle.
+  await overlay.keyboard.press('e');
+  await drag(overlay, [290, 150], [310, 150], 4);
+  await expect.poll(async () => (await kinds()).includes('rectangle')).toBe(false);
+  expect((await kinds()).length).toBe(7);
+
+  // Undo brings the rectangle back (erasing is undoable).
+  await overlay.keyboard.press('Control+z');
+  await expect.poll(async () => (await kinds()).includes('rectangle')).toBe(true);
+
+  // Whiteboard cycles off → white → black → off.
+  await overlay.keyboard.press('w');
+  await expect.poll(() => hook((h) => h.getBoard())).toBe('white');
+  await expect(overlay.locator('body')).toHaveClass(/board-white/);
+  await overlay.keyboard.press('w');
+  await overlay.keyboard.press('w');
+  await expect.poll(() => hook((h) => h.getBoard())).toBe('off');
+
+  // Esc returns to cursor mode.
+  await overlay.keyboard.press('Escape');
+  await expect.poll(() => hook((h) => h.getMode())).toBe('click-through');
+});
+
+test('a global tool shortcut starts drawing with that tool and toggles it off', async () => {
+  await expect.poll(() => hook((h) => h.overlayCount())).toBeGreaterThan(0);
+  await hook((h) => h.runAction('eraser'));
+  await expect.poll(() => hook((h) => h.getMode())).toBe('draw');
+  expect(await hook((h) => h.getTool())).toBe('eraser');
+  await hook((h) => h.runAction('eraser'));
+  await expect.poll(() => hook((h) => h.getMode())).toBe('click-through');
+});
+
+test('settings: shortcuts can be changed, conflicts and unsafe combos are flagged, reset works', async () => {
+  const toolbar = await windowByTitle('Markly Toolbar');
+  await toolbar.getByRole('button', { name: 'Settings' }).click();
+  const settings = await windowByTitle('Markly Settings');
+
+  const eraserGlobal = settings.getByRole('button', { name: 'Eraser: global shortcut' });
+  await eraserGlobal.click();
+  await expect(eraserGlobal).toContainText('Press keys');
+  await settings.keyboard.press('Control+Shift+D'); // same as Pen
+  await expect(settings.locator('tr[data-action="eraser"] .issue')).toContainText('Same as Pen');
+
+  await eraserGlobal.click();
+  await settings.keyboard.press('Shift+Z');
+  await expect(settings.locator('tr[data-action="eraser"] .issue')).toContainText('need Ctrl');
+
+  await eraserGlobal.click();
+  await settings.keyboard.press('Control+Alt+E');
+  await expect(settings.locator('tr[data-action="eraser"] .issue')).toHaveCount(0);
+  await expect(eraserGlobal).toHaveText('Ctrl+Alt+E');
+
+  // Draw-mode key change is picked up by the overlay right away.
+  const penKey = settings.getByRole('button', { name: 'Pen: key while drawing' });
+  await penKey.click();
+  await settings.keyboard.press('B');
+  await expect(penKey).toHaveText('B');
+
+  // The toolbar tooltip shows the new shortcut.
+  await expect(toolbar.getByRole('radio', { name: 'Eraser' })).toHaveAttribute(
+    'title',
+    /Ctrl\+Alt\+E/,
+  );
+
+  await settings.getByRole('button', { name: 'Reset shortcuts' }).click();
+  await expect(penKey).toHaveText('P');
+  await expect(eraserGlobal).toContainText('None');
 });
