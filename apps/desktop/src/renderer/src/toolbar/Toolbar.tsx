@@ -18,7 +18,6 @@ import {
 import {
   ArrowIcon,
   BoardIcon,
-  CloseIcon,
   EllipseIcon,
   EraserIcon,
   EyeIcon,
@@ -30,11 +29,13 @@ import {
   MarkerIcon,
   PenIcon,
   PointerIcon,
+  PowerIcon,
   RectIcon,
   RedoIcon,
   RotateIcon,
   TextIcon,
   TrashIcon,
+  TrayIcon,
   UndoIcon,
 } from './icons';
 
@@ -265,11 +266,20 @@ export function Toolbar() {
         </button>
         <button
           type="button"
-          title="Hide toolbar (tray icon brings it back)"
-          aria-label="Hide toolbar"
-          onClick={() => api.hideToolbar()}
+          title={tip('toolbar', 'Hide to tray (drawings stay; tray icon brings the toolbar back)')}
+          aria-label="Hide to tray"
+          onClick={() => api.runAction('toolbar')}
         >
-          <CloseIcon />
+          <TrayIcon />
+        </button>
+        <button
+          type="button"
+          className="danger"
+          title={tip('quit', 'Exit Markly (removes all drawings)')}
+          aria-label="Exit Markly"
+          onClick={() => api.runAction('quit')}
+        >
+          <PowerIcon />
         </button>
       </div>
     </div>

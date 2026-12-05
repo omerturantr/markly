@@ -95,15 +95,29 @@ function runAction(action: ActionId, source: 'global' | 'ui' | 'key'): void {
       else showToolbar();
       break;
     case 'quit':
-      app.quit();
+      quitApp();
       break;
   }
 }
 
 app.on('second-instance', () => showToolbar());
 
-app.on('before-quit', () => {
+/**
+ * Exit for real: drawings disappear at once (overlays are destroyed before anything else),
+ * and if something blocks the normal quit sequence we force the exit.
+ */
+function quitApp(): void {
+  if (quitting) return;
   quitting = true;
+  destroyOverlays();
+  setTimeout(() => app.exit(0), 2000).unref();
+  app.quit();
+}
+
+app.on('before-quit', () => {
+  // Also covers quitting from the OS (taskbar, Cmd+Q, shutdown).
+  quitting = true;
+  destroyOverlays();
 });
 
 void app.whenReady().then(() => {
@@ -126,7 +140,7 @@ void app.whenReady().then(() => {
       setMode('click-through');
       openSettings();
     },
-    quit: () => app.quit(),
+    quit: quitApp,
   });
 
   initShortcuts((action) => runAction(action, 'global'));

@@ -27,7 +27,8 @@ test.beforeEach(async () => {
 });
 
 test.afterEach(async () => {
-  await app.close();
+  // The exit test already closed the app.
+  await app.close().catch(() => {});
 });
 
 const hook = <R>(fn: (h: Hooks) => R) =>
@@ -212,4 +213,24 @@ test('settings: shortcuts can be changed, conflicts and unsafe combos are flagge
   await expect(settings.getByRole('button', { name: 'Pen: global shortcut' })).toHaveText(
     'Shift+Z',
   );
+});
+
+test('Exit on the toolbar quits the app and removes the drawings', async () => {
+  const overlay = await windowByTitle('Markly Overlay');
+  const toolbar = await windowByTitle('Markly Toolbar');
+  await toolbar.getByRole('radio', { name: 'Pen' }).click();
+  await drag(overlay, [100, 100], [250, 180]);
+  await expect.poll(() => overlayHook(overlay, (h) => h.elementCount())).toBe(1);
+
+  const closed = app.waitForEvent('close');
+  await toolbar.getByRole('button', { name: 'Exit Markly' }).click();
+  await closed;
+});
+
+test('Hide to tray hides only the toolbar; the app keeps running', async () => {
+  const toolbar = await windowByTitle('Markly Toolbar');
+  await expect.poll(() => hook((h) => h.toolbarVisible())).toBe(true);
+  await toolbar.getByRole('button', { name: 'Hide to tray' }).click();
+  await expect.poll(() => hook((h) => h.toolbarVisible())).toBe(false);
+  expect(await hook((h) => h.overlayCount())).toBeGreaterThan(0);
 });

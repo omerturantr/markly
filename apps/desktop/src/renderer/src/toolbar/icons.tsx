@@ -130,9 +130,18 @@ export const RotateIcon = () => (
     <path d="m18 8 3 3 3-3" />
   </Svg>
 );
-export const CloseIcon = () => (
+export const TrayIcon = () => (
   <Svg>
-    <path d="M18 6 6 18M6 6l12 12" />
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M3 15h18" />
+    <path d="M12 7v5" />
+    <path d="m9.5 9.5 2.5 2.5 2.5-2.5" />
+  </Svg>
+);
+export const PowerIcon = () => (
+  <Svg>
+    <path d="M12 3v9" />
+    <path d="M18.4 6.6a9 9 0 1 1-12.8 0" />
   </Svg>
 );
 export const GripIcon = () => (

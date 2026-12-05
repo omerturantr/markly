@@ -7,6 +7,20 @@ live in [`docs/releases/`](docs/releases/).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.4] - 2026-12-05
+
+### Fixed
+
+- Closing Markly left the drawings on screen: the toolbar's × only hid the toolbar while the
+  drawing layer kept running. The toolbar now has a separate **Exit** (power) button that quits
+  and removes every drawing immediately, and a **Hide to tray** button.
+- Quitting always removes the drawings first and forces the exit if the normal shutdown stalls
+  (also when quitting from the tray, the taskbar or the OS).
+
+### Added
+
+- A one-time notice when the toolbar is hidden, explaining that Markly is still running.
+
 ## [0.1.0-alpha.3] - 2026-12-05
 
 ### Added
@@ -47,7 +61,8 @@ live in [`docs/releases/`](docs/releases/).
 - Draggable toolbar (horizontal/vertical, remembers its position), tray icon, global shortcuts.
 - Windows, macOS and Linux installers published to GitHub Releases.
 
-[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.3...HEAD
+[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.4...HEAD
+[0.1.0-alpha.4]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.3...v0.1.0-alpha.4
 [0.1.0-alpha.3]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.2...v0.1.0-alpha.3
 [0.1.0-alpha.2]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.1...v0.1.0-alpha.2
 [0.1.0-alpha.1]: https://github.com/omerturantr/markly/releases/tag/v0.1.0-alpha.1

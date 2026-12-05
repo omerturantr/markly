@@ -1,4 +1,4 @@
-import { BrowserWindow, screen } from 'electron';
+import { BrowserWindow, Notification, screen } from 'electron';
 import type { ToolbarOrientation } from '@markly/shared';
 import { hardenAndLoad, securePrefs } from './common';
 import { store } from '../store';
@@ -90,6 +90,16 @@ export function showToolbar(): void {
   win.moveTop();
 }
 
+let hideHintShown = false;
+
 export function hideToolbar(): void {
   getToolbar()?.hide();
+  // Hiding is not quitting: say once where Markly went and how to exit.
+  if (!hideHintShown && Notification.isSupported()) {
+    hideHintShown = true;
+    new Notification({
+      title: 'Markly is still running',
+      body: 'Your drawings stay on screen. Click the tray icon to bring the toolbar back, or use Exit (power button) to close Markly.',
+    }).show();
+  }
 }
