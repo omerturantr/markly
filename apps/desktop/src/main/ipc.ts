@@ -16,10 +16,17 @@ import {
 } from '@markly/shared';
 import { applyShortcuts, getShortcutsState, suspendShortcuts } from './shortcuts';
 import { state } from './state';
-import { store } from './store';
 import { displayIdForWebContents, getOverlays } from './windows/overlay';
 import { getSettingsWindow, openSettings } from './windows/settings';
-import { getToolbar, hideToolbar, resizeToolbar, setToolbarOrientation } from './windows/toolbar';
+import {
+  getToolbar,
+  getToolbarState,
+  hideToolbar,
+  resizeToolbar,
+  setToolbarAutoCollapse,
+  setToolbarCollapsed,
+  setToolbarOrientation,
+} from './windows/toolbar';
 
 export interface IpcActions {
   setMode(mode: DrawMode): void;
@@ -114,9 +121,15 @@ export function registerIpc(actions: IpcActions): void {
     void shell.openPath(dirname(file));
   });
 
-  handle(IpcChannels.toolbarGetState, (): ToolbarState => ({
-    orientation: store.get('toolbar').orientation,
-  }));
+  handle(IpcChannels.toolbarGetState, (): ToolbarState => getToolbarState());
+  on(IpcChannels.toolbarSetCollapsed, (_e, value) => {
+    if (typeof value === 'boolean') setToolbarCollapsed(value);
+  });
+  on(IpcChannels.toolbarSetAutoCollapse, (_e, value) => {
+    if (typeof value !== 'boolean') return;
+    setToolbarAutoCollapse(value);
+    getSettingsWindow()?.webContents.send(IpcChannels.toolbarChanged, getToolbarState());
+  });
   on(IpcChannels.toolbarSetOrientation, (_e, orientation) => {
     if (isOrientation(orientation)) setToolbarOrientation(orientation);
   });

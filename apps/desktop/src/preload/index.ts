@@ -47,6 +47,10 @@ const api: MarklyApi = {
   setToolbarOrientation: (orientation) =>
     ipcRenderer.send(IpcChannels.toolbarSetOrientation, orientation),
   hideToolbar: () => ipcRenderer.send(IpcChannels.toolbarHide),
+  setToolbarCollapsed: (collapsed) => ipcRenderer.send(IpcChannels.toolbarSetCollapsed, collapsed),
+  setToolbarAutoCollapse: (enabled) =>
+    ipcRenderer.send(IpcChannels.toolbarSetAutoCollapse, enabled),
+  onToolbarChanged: (cb) => subscribe(IpcChannels.toolbarChanged, cb),
   resizeToolbar: (width, height) => ipcRenderer.send(IpcChannels.toolbarResize, width, height),
 };
 

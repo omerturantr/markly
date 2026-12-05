@@ -19,6 +19,8 @@ class AppState extends EventEmitter<{
   board: [BoardMode];
   visible: [boolean];
   history: [HistoryState];
+  /** A new undoable action was committed on some overlay. */
+  action: [];
 }> {
   mode: DrawMode = 'click-through';
   tool: ToolState = applyToolPatch(store.get('tool'), {});
@@ -55,6 +57,7 @@ class AppState extends EventEmitter<{
     this.undoStack.push(displayId);
     this.redoStack = [];
     this.emitHistory();
+    this.emit('action');
   }
 
   /** Returns the display whose overlay should undo, or null. */

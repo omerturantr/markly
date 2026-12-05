@@ -1,11 +1,37 @@
 import { app, BrowserWindow, Notification, screen } from 'electron';
 import appIcon from '../../../resources/icon.png?asset';
-import type { ToolbarOrientation } from '@markly/shared';
+import { IpcChannels, type ToolbarOrientation, type ToolbarState } from '@markly/shared';
 import { hardenAndLoad, securePrefs } from './common';
 import { store } from '../store';
 
 let toolbar: BrowserWindow | null = null;
 let saveTimer: NodeJS.Timeout | undefined;
+let collapsed = false;
+
+export function getToolbarState(): ToolbarState {
+  const saved = store.get('toolbar');
+  return { orientation: saved.orientation, collapsed, autoCollapse: saved.autoCollapse !== false };
+}
+
+function emitToolbarState(): void {
+  getToolbar()?.webContents.send(IpcChannels.toolbarChanged, getToolbarState());
+}
+
+/** Shrink to (or expand from) the small round button. The renderer resizes the window. */
+export function setToolbarCollapsed(value: boolean): void {
+  if (value === collapsed) return;
+  collapsed = value;
+  emitToolbarState();
+}
+
+export function setToolbarAutoCollapse(enabled: boolean): void {
+  store.set('toolbar', { ...store.get('toolbar'), autoCollapse: enabled });
+  emitToolbarState();
+}
+
+export function isToolbarCollapsed(): boolean {
+  return collapsed;
+}
 
 export function getToolbar(): BrowserWindow | null {
   return toolbar && !toolbar.isDestroyed() ? toolbar : null;
@@ -81,10 +107,17 @@ export function createToolbar(): BrowserWindow {
 export function resizeToolbar(width: number, height: number): void {
   const win = getToolbar();
   if (!win) return;
-  const w = Math.max(40, Math.min(1200, Math.ceil(width)));
-  const h = Math.max(40, Math.min(1200, Math.ceil(height)));
+  const w = Math.max(32, Math.min(1200, Math.ceil(width)));
+  const h = Math.max(32, Math.min(1200, Math.ceil(height)));
   const [cw, ch] = win.getContentSize();
-  if (cw !== w || ch !== h) win.setContentSize(w, h);
+  if (cw === w && ch === h) return;
+  win.setContentSize(w, h);
+  // Expanding next to a screen edge must not push the toolbar off screen.
+  const bounds = win.getBounds();
+  const area = screen.getDisplayMatching(bounds).workArea;
+  const x = Math.min(Math.max(bounds.x, area.x), area.x + area.width - bounds.width);
+  const y = Math.min(Math.max(bounds.y, area.y), area.y + area.height - bounds.height);
+  if (x !== bounds.x || y !== bounds.y) win.setPosition(x, y);
 }
 
 export function setToolbarOrientation(orientation: ToolbarOrientation): void {

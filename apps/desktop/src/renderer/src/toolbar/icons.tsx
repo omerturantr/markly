@@ -151,3 +151,11 @@ export const GripIcon = () => (
     )}
   </svg>
 );
+export const CollapseIcon = () => (
+  <Svg>
+    <path d="M4 14h6v6" />
+    <path d="M20 10h-6V4" />
+    <path d="m14 10 7-7" />
+    <path d="m3 21 7-7" />
+  </Svg>
+);

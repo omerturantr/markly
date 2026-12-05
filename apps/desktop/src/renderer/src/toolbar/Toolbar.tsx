@@ -12,12 +12,14 @@ import {
   type HistoryState,
   type ShortcutMap,
   type ToolbarOrientation,
+  type ToolbarState,
   type ToolId,
   type ToolState,
 } from '@markly/shared';
 import {
   ArrowIcon,
   BoardIcon,
+  CollapseIcon,
   EllipseIcon,
   EraserIcon,
   EyeIcon,
@@ -61,6 +63,7 @@ export function Toolbar() {
   const [visible, setVisible] = useState(true);
   const [shortcuts, setShortcuts] = useState<ShortcutMap>(DEFAULT_SHORTCUTS);
   const [orientation, setOrientation] = useState<ToolbarOrientation>('horizontal');
+  const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
     void api.getMode().then(setMode);
@@ -69,7 +72,11 @@ export function Toolbar() {
     void api.getBoard().then(setBoard);
     void api.getVisibility().then(setVisible);
     void api.getShortcuts().then((s) => setShortcuts(s.map));
-    void api.getToolbarState().then((s) => setOrientation(s.orientation));
+    const applyToolbar = (s: ToolbarState) => {
+      setOrientation(s.orientation);
+      setCollapsed(s.collapsed);
+    };
+    void api.getToolbarState().then(applyToolbar);
     const offs = [
       api.onModeChanged(setMode),
       api.onToolChanged(setTool),
@@ -77,6 +84,7 @@ export function Toolbar() {
       api.onBoardChanged(setBoard),
       api.onVisibilityChanged(setVisible),
       api.onShortcutsChanged((s) => setShortcuts(s.map)),
+      api.onToolbarChanged(applyToolbar),
     ];
     return () => offs.forEach((off) => off());
   }, []);
@@ -92,7 +100,7 @@ export function Toolbar() {
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [collapsed]);
 
   /** "Pen (P · Shift+Z)" */
   const tip = (action: ActionId, label = ACTION_LABELS[action]) => {
@@ -117,6 +125,29 @@ export function Toolbar() {
     api.setTool(patch);
     if (!drawing) api.runAction('pen');
   };
+
+  if (collapsed) {
+    const Current = drawing
+      ? (TOOLS.find(([id]) => id === tool.tool)?.[1] ?? PenIcon)
+      : PointerIcon;
+    return (
+      <div
+        ref={ref}
+        className="mini"
+        style={{ '--ring': drawing ? tool.color : '#71717a' } as CSSProperties}
+      >
+        <button
+          type="button"
+          className="mini-button"
+          title="Open toolbar (drag the ring to move)"
+          aria-label="Expand toolbar"
+          onClick={() => api.setToolbarCollapsed(false)}
+        >
+          <Current />
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -257,6 +288,14 @@ export function Toolbar() {
       <div className="sep" />
 
       <div className="group">
+        <button
+          type="button"
+          title="Shrink to a small button"
+          aria-label="Collapse toolbar"
+          onClick={() => api.setToolbarCollapsed(true)}
+        >
+          <CollapseIcon />
+        </button>
         <button
           type="button"
           title="Settings & shortcuts"

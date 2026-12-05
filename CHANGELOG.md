@@ -7,6 +7,16 @@ live in [`docs/releases/`](docs/releases/).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.7] - 2026-12-05
+
+### Added
+
+- The toolbar shrinks to a small round button while drawing and opens again in cursor mode.
+  The button shows the current tool, its ring the current color; click it to open the toolbar,
+  drag the ring to move it. Drawing again after opening it mid-drawing tucks it away.
+- A collapse button on the toolbar to shrink it by hand at any time.
+- Settings → Toolbar: turn automatic shrinking off.
+
 ## [0.1.0-alpha.6] - 2026-12-05
 
 ### Changed
@@ -80,7 +90,8 @@ live in [`docs/releases/`](docs/releases/).
 - Draggable toolbar (horizontal/vertical, remembers its position), tray icon, global shortcuts.
 - Windows, macOS and Linux installers published to GitHub Releases.
 
-[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.6...HEAD
+[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.7...HEAD
+[0.1.0-alpha.7]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.6...v0.1.0-alpha.7
 [0.1.0-alpha.6]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.5...v0.1.0-alpha.6
 [0.1.0-alpha.5]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.4...v0.1.0-alpha.5
 [0.1.0-alpha.4]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.3...v0.1.0-alpha.4

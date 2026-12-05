@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   _electron as electron,
   expect,
@@ -14,6 +17,9 @@ type Hooks = {
   getBoard(): string;
   overlayCount(): number;
   toolbarVisible(): boolean;
+  toolbarCollapsed(): boolean;
+  setAutoCollapse(enabled: boolean): void;
+  toolbarSize(): number[];
   toolbarInTaskbar(): boolean;
   closeToolbarWindow(): void;
 };
@@ -24,7 +30,11 @@ test.beforeEach(async () => {
   app = await electron.launch({
     args: ['.'],
     cwd: process.cwd(),
-    env: { ...process.env, MARKLY_E2E: '1' },
+    env: {
+      ...process.env,
+      MARKLY_E2E: '1',
+      MARKLY_USER_DATA: mkdtempSync(join(tmpdir(), 'markly-e2e-')),
+    },
   });
 });
 
@@ -77,6 +87,9 @@ test('launches with an overlay per display and a toolbar', async () => {
 });
 
 test('pen: draw, undo, redo, click-through keeps the drawing, clear', async () => {
+  // These steps click the full toolbar while drawing.
+  await expect.poll(() => hook((h) => h.overlayCount())).toBeGreaterThan(0);
+  await hook((h) => h.setAutoCollapse(false));
   const overlay = await windowByTitle('Markly Overlay');
   const toolbar = await windowByTitle('Markly Toolbar');
   const count = () => overlayHook(overlay, (h) => h.elementCount());
@@ -218,6 +231,9 @@ test('settings: shortcuts can be changed, conflicts and unsafe combos are flagge
 });
 
 test('Exit on the toolbar quits the app and removes the drawings', async () => {
+  // These steps click the full toolbar while drawing.
+  await expect.poll(() => hook((h) => h.overlayCount())).toBeGreaterThan(0);
+  await hook((h) => h.setAutoCollapse(false));
   const overlay = await windowByTitle('Markly Overlay');
   const toolbar = await windowByTitle('Markly Toolbar');
   await toolbar.getByRole('radio', { name: 'Pen' }).click();
@@ -249,6 +265,9 @@ test('the toolbar is a normal taskbar window and closing it exits', async () => 
 });
 
 test('picking a color in cursor mode switches to the pen', async () => {
+  // These steps click the full toolbar while drawing.
+  await expect.poll(() => hook((h) => h.overlayCount())).toBeGreaterThan(0);
+  await hook((h) => h.setAutoCollapse(false));
   const toolbar = await windowByTitle('Markly Toolbar');
   await hook((h) => h.runAction('arrow'));
   await hook((h) => h.setMode('click-through'));
@@ -270,4 +289,40 @@ test('picking a color in cursor mode switches to the pen', async () => {
     'true',
   );
   expect(await hook((h) => h.getTool())).toBe('rectangle');
+});
+
+test('toolbar auto-collapses while drawing and expands in cursor mode', async () => {
+  const toolbar = await windowByTitle('Markly Toolbar');
+  const overlay = await windowByTitle('Markly Overlay');
+  await expect.poll(() => hook((h) => h.toolbarSize()[0] ?? 0)).toBeGreaterThan(200);
+
+  await toolbar.getByRole('radio', { name: 'Pen' }).click();
+  await expect.poll(() => hook((h) => h.toolbarCollapsed())).toBe(true);
+  await expect.poll(() => hook((h) => h.toolbarSize()[0] ?? 0)).toBeLessThan(80);
+
+  // Open it mid-drawing (e.g. to change color); drawing again tucks it away.
+  await toolbar.getByRole('button', { name: 'Expand toolbar' }).click();
+  await expect.poll(() => hook((h) => h.toolbarCollapsed())).toBe(false);
+  await drag(overlay, [400, 400], [500, 450]);
+  await expect.poll(() => hook((h) => h.toolbarCollapsed())).toBe(true);
+
+  await hook((h) => h.runAction('cursor'));
+  await expect.poll(() => hook((h) => h.toolbarCollapsed())).toBe(false);
+  await expect.poll(() => hook((h) => h.toolbarSize()[0] ?? 0)).toBeGreaterThan(200);
+
+  // Manual collapse works in cursor mode too.
+  await toolbar.getByRole('button', { name: 'Collapse toolbar' }).click();
+  await expect.poll(() => hook((h) => h.toolbarCollapsed())).toBe(true);
+});
+
+test('auto-collapse can be turned off in Settings', async () => {
+  const toolbar = await windowByTitle('Markly Toolbar');
+  await toolbar.getByRole('button', { name: 'Settings' }).click();
+  const settings = await windowByTitle('Markly Settings');
+  const box = settings.getByRole('checkbox', { name: /Shrink the toolbar/ });
+  await expect(box).toBeChecked();
+  await box.uncheck();
+  await hook((h) => h.runAction('pen'));
+  await expect.poll(() => hook((h) => h.getMode())).toBe('draw');
+  expect(await hook((h) => h.toolbarCollapsed())).toBe(false);
 });

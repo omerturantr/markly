@@ -20,7 +20,11 @@ import { openSettings } from './windows/settings';
 import {
   createToolbar,
   getToolbar,
+  getToolbarState,
   hideToolbar,
+  isToolbarCollapsed,
+  setToolbarAutoCollapse,
+  setToolbarCollapsed,
   showToolbar,
   toolbarOnScreen,
 } from './windows/toolbar';
@@ -41,9 +45,12 @@ let quitting = false;
 
 function setMode(mode: DrawMode): void {
   if (mode === 'draw' && !state.visible) setVisible(true);
+  const changed = mode !== state.mode;
   state.setMode(mode);
   applyModeToOverlays(mode);
   if (mode === 'draw') getToolbar()?.moveTop();
+  // Auto-collapse: small button while drawing, full toolbar back in cursor mode.
+  if (changed && getToolbarState().autoCollapse) setToolbarCollapsed(mode === 'draw');
   refreshTray();
 }
 
@@ -131,6 +138,12 @@ void app.whenReady().then(() => {
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window));
 
   registerIpc({ setMode, runAction });
+  // If the user opened the small toolbar mid-drawing (e.g. to change color), tuck it away
+  // again as soon as they draw the next thing.
+  state.on('action', () => {
+    if (state.mode === 'draw' && getToolbarState().autoCollapse && !isToolbarCollapsed())
+      setToolbarCollapsed(true);
+  });
   syncOverlays();
   watchDisplays(() => getToolbar()?.moveTop());
   createToolbar();
@@ -172,6 +185,9 @@ void app.whenReady().then(() => {
       getBoard: () => state.board,
       overlayCount: () => getOverlays().size,
       toolbarVisible: toolbarOnScreen,
+      toolbarCollapsed: isToolbarCollapsed,
+      setAutoCollapse: setToolbarAutoCollapse,
+      toolbarSize: () => getToolbar()?.getContentSize() ?? [0, 0],
       toolbarInTaskbar: () => !!getToolbar() && getToolbar()?.isMinimizable() === true,
       closeToolbarWindow: () => getToolbar()?.close(),
     };

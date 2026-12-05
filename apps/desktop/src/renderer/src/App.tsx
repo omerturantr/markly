@@ -7,6 +7,7 @@ import {
   type AppInfo,
   type ShortcutBinding,
   type ShortcutsState,
+  type ToolbarState,
 } from '@markly/shared';
 
 const api = window.markly;
@@ -109,11 +110,14 @@ function ShortcutField({
 export function App() {
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [state, setState] = useState<ShortcutsState | null>(null);
+  const [toolbar, setToolbar] = useState<ToolbarState | null>(null);
 
   useEffect(() => {
     void api.getAppInfo().then(setInfo);
     void api.getShortcuts().then(setState);
-    return api.onShortcutsChanged(setState);
+    void api.getToolbarState().then(setToolbar);
+    const offs = [api.onShortcutsChanged(setState), api.onToolbarChanged(setToolbar)];
+    return () => offs.forEach((off) => off());
   }, []);
 
   if (!state) return null;
@@ -160,6 +164,28 @@ export function App() {
           </button>
         </div>
       </header>
+
+      <section className="block">
+        <h2>Toolbar</h2>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={toolbar?.autoCollapse ?? true}
+            onChange={(e) => {
+              const enabled = e.target.checked;
+              setToolbar((t) => (t ? { ...t, autoCollapse: enabled } : t));
+              api.setToolbarAutoCollapse(enabled);
+            }}
+          />
+          <span>
+            Shrink the toolbar to a small button while drawing
+            <small>
+              It opens again when you go back to the cursor. Click the small button to open it any
+              time.
+            </small>
+          </span>
+        </label>
+      </section>
 
       <section>
         <h2>Shortcuts</h2>

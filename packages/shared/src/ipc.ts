@@ -33,6 +33,9 @@ export const IpcChannels = {
   toolbarSetOrientation: 'toolbar:set-orientation',
   toolbarHide: 'toolbar:hide',
   toolbarResize: 'toolbar:resize',
+  toolbarSetCollapsed: 'toolbar:set-collapsed',
+  toolbarChanged: 'toolbar:changed',
+  toolbarSetAutoCollapse: 'toolbar:set-auto-collapse',
 } as const;
 
 export type IpcChannel = (typeof IpcChannels)[keyof typeof IpcChannels];
@@ -55,6 +58,10 @@ export type ToolbarOrientation = 'horizontal' | 'vertical';
 
 export interface ToolbarState {
   orientation: ToolbarOrientation;
+  /** Shrunk to a single small button. */
+  collapsed: boolean;
+  /** Shrink automatically while drawing, expand again in cursor mode. */
+  autoCollapse: boolean;
 }
 
 export interface ShortcutsState {
@@ -111,6 +118,9 @@ export interface MarklyApi {
   getToolbarState(): Promise<ToolbarState>;
   setToolbarOrientation(orientation: ToolbarOrientation): void;
   hideToolbar(): void;
+  setToolbarCollapsed(collapsed: boolean): void;
+  setToolbarAutoCollapse(enabled: boolean): void;
+  onToolbarChanged(cb: (state: ToolbarState) => void): () => void;
   /** Toolbar reports its rendered content size so the window can fit it. */
   resizeToolbar(width: number, height: number): void;
 }
