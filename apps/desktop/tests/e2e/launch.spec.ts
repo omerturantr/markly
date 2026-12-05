@@ -58,7 +58,12 @@ async function windowByTitle(title: string): Promise<Page> {
   throw new Error(`no window titled ${title}`);
 }
 
-type OverlayHook = { elementCount(): number; kinds(): string[] };
+type OverlayHook = {
+  elementCount(): number;
+  kinds(): string[];
+  strokes(): { points: number; pressure: number[] }[];
+  touchAction(): string;
+};
 const overlayHook = <R>(overlay: Page, fn: (h: OverlayHook) => R) =>
   overlay.evaluate(
     (src) =>
@@ -325,4 +330,45 @@ test('auto-collapse can be turned off in Settings', async () => {
   await hook((h) => h.runAction('pen'));
   await expect.poll(() => hook((h) => h.getMode())).toBe('draw');
   expect(await hook((h) => h.toolbarCollapsed())).toBe(false);
+});
+
+test('a graphics tablet pen draws a full stroke with pressure', async () => {
+  const overlay = await windowByTitle('Markly Overlay');
+  expect(await overlayHook(overlay, (h) => h.touchAction())).toBe('none');
+  await hook((h) => h.runAction('pen'));
+  await expect(overlay.locator('body')).toHaveClass(/drawing/);
+
+  // Real pen input through the Chrome DevTools Protocol (pointerType "pen" with pressure).
+  const cdp = await overlay.context().newCDPSession(overlay);
+  const pen = (
+    type: 'mousePressed' | 'mouseMoved' | 'mouseReleased',
+    x: number,
+    y: number,
+    force: number,
+  ) =>
+    cdp.send('Input.dispatchMouseEvent', {
+      type,
+      x,
+      y,
+      button: 'left',
+      buttons: type === 'mouseReleased' ? 0 : 1,
+      clickCount: 1,
+      pointerType: 'pen',
+      force,
+    });
+  await pen('mousePressed', 100, 300, 0.3);
+  for (let i = 1; i <= 20; i++)
+    await pen('mouseMoved', 100 + i * 12, 300 + Math.sin(i / 3) * 30, 0.3 + i * 0.03);
+  await pen('mouseReleased', 340, 300, 0);
+
+  await expect.poll(() => overlayHook(overlay, (h) => h.strokes().length)).toBe(1);
+  const [stroke] = await overlayHook(overlay, (h) => h.strokes());
+  expect(stroke?.points).toBeGreaterThan(15);
+  expect(Math.max(...(stroke?.pressure ?? []))).toBeGreaterThan(0.6);
+
+  // A second stroke right after works too (the reported bug left only one dot).
+  await pen('mousePressed', 100, 400, 0.5);
+  for (let i = 1; i <= 10; i++) await pen('mouseMoved', 100 + i * 15, 400, 0.5);
+  await pen('mouseReleased', 250, 400, 0);
+  await expect.poll(() => overlayHook(overlay, (h) => h.strokes().length)).toBe(2);
 });

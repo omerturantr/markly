@@ -7,6 +7,18 @@ live in [`docs/releases/`](docs/releases/).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.8] - 2026-12-05
+
+### Fixed
+
+- Drawing with a graphics tablet pen (or a touch screen) left a single dot: Windows treated the
+  drag as a scroll gesture and cancelled the stroke. The overlay now opts out of touch gestures
+  (`touch-action: none`) and suppresses pen press-and-hold menus.
+
+### Added
+
+- The eraser end of a stylus erases, whatever tool is selected.
+
 ## [0.1.0-alpha.7] - 2026-12-05
 
 ### Added
@@ -90,7 +102,8 @@ live in [`docs/releases/`](docs/releases/).
 - Draggable toolbar (horizontal/vertical, remembers its position), tray icon, global shortcuts.
 - Windows, macOS and Linux installers published to GitHub Releases.
 
-[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.7...HEAD
+[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.8...HEAD
+[0.1.0-alpha.8]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.7...v0.1.0-alpha.8
 [0.1.0-alpha.7]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.6...v0.1.0-alpha.7
 [0.1.0-alpha.6]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.5...v0.1.0-alpha.6
 [0.1.0-alpha.5]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.4...v0.1.0-alpha.5

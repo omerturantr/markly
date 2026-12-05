@@ -1,5 +1,8 @@
 html,
 body.overlay {
+  /* Pens and touch screens must draw, not pan/zoom. Without this, Windows turns a pen drag
+     into a scroll gesture after the first point (pointercancel) and only a dot is left. */
+  touch-action: none;
   margin: 0;
   width: 100%;
   height: 100%;
@@ -9,6 +12,7 @@ body.overlay {
 }
 #board,
 canvas {
+  touch-action: none;
   position: fixed;
   inset: 0;
   width: 100vw;

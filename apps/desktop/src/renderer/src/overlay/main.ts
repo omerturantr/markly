@@ -129,13 +129,27 @@ function eraseAt(x: number, y: number): void {
   if (changed) rebake();
 }
 
+/** The eraser end of a stylus reports button 5. */
+const isPenEraser = (e: PointerEvent) =>
+  e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32) !== 0);
+
 live.addEventListener('pointerdown', (e) => {
-  if (mode !== 'draw' || e.button !== 0) return;
+  const penEraser = isPenEraser(e);
+  if (mode !== 'draw' || (e.button !== 0 && !penEraser)) return;
+  // Stop the browser from treating pen/touch drags as gestures (scroll, press-and-hold, flicks).
+  if (e.pointerType !== 'mouse') e.preventDefault();
   if (textAt) {
     commitText();
     return;
   }
   const [x, y] = [e.clientX, e.clientY];
+  if (penEraser) {
+    // Flipping the stylus erases, whatever tool is selected.
+    erasing = new Set();
+    eraseAt(x, y);
+    live.setPointerCapture(e.pointerId);
+    return;
+  }
   switch (tool.tool) {
     case 'pen':
     case 'highlighter':
@@ -391,10 +405,17 @@ void api.getMode().then(applyMode);
 void api.getBoard().then(applyBoard);
 void api.getShortcuts().then((s) => applyShortcuts(s.map));
 window.addEventListener('resize', resize);
+// Pen barrel button / press-and-hold would open a context menu.
+window.addEventListener('contextmenu', (e) => e.preventDefault());
 resize();
 
 // Read-only hook for end-to-end tests.
 (window as unknown as { __marklyOverlay: unknown }).__marklyOverlay = {
   elementCount: () => history.doc.elements.length,
   kinds: () => history.doc.elements.map((e) => e.kind),
+  strokes: () =>
+    history.doc.elements.flatMap((e) =>
+      e.kind === 'stroke' ? [{ points: e.points.length, pressure: e.points.map((p) => p[2]) }] : [],
+    ),
+  touchAction: () => getComputedStyle(live).touchAction,
 };
