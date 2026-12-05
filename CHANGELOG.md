@@ -7,6 +7,13 @@ live in [`docs/releases/`](docs/releases/).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.6] - 2026-12-05
+
+### Changed
+
+- Picking a color or stroke width on the toolbar while in cursor mode switches straight to the
+  pen and starts drawing. While drawing, it only changes the current tool's style.
+
 ## [0.1.0-alpha.5] - 2026-12-05
 
 ### Added
@@ -73,7 +80,8 @@ live in [`docs/releases/`](docs/releases/).
 - Draggable toolbar (horizontal/vertical, remembers its position), tray icon, global shortcuts.
 - Windows, macOS and Linux installers published to GitHub Releases.
 
-[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.5...HEAD
+[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.6...HEAD
+[0.1.0-alpha.6]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.5...v0.1.0-alpha.6
 [0.1.0-alpha.5]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.4...v0.1.0-alpha.5
 [0.1.0-alpha.4]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.3...v0.1.0-alpha.4
 [0.1.0-alpha.3]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.2...v0.1.0-alpha.3

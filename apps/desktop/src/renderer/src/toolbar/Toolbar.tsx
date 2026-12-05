@@ -109,6 +109,15 @@ export function Toolbar() {
 
   const drawing = mode === 'draw';
 
+  /**
+   * Picking a color or width means "I want to draw": in cursor mode it also switches to
+   * the pen; while drawing it just changes the current tool's style.
+   */
+  const pick = (patch: Partial<ToolState>) => {
+    api.setTool(patch);
+    if (!drawing) api.runAction('pen');
+  };
+
   return (
     <div
       ref={ref}
@@ -165,7 +174,7 @@ export function Toolbar() {
             title={`${i + 1}`}
             className={`swatch ${tool.color === color ? 'selected' : ''}`}
             style={{ '--swatch': color } as CSSProperties}
-            onClick={() => api.setTool({ color })}
+            onClick={() => pick({ color })}
           />
         ))}
       </div>
@@ -181,7 +190,7 @@ export function Toolbar() {
             aria-checked={tool.width === width}
             aria-label={`Width ${width}`}
             className={`width ${tool.width === width ? 'active' : ''}`}
-            onClick={() => api.setTool({ width })}
+            onClick={() => pick({ width })}
           >
             <span
               className="dot"

@@ -247,3 +247,27 @@ test('the toolbar is a normal taskbar window and closing it exits', async () => 
   await hook((h) => h.closeToolbarWindow()); // "Close window" in the taskbar
   await closed;
 });
+
+test('picking a color in cursor mode switches to the pen', async () => {
+  const toolbar = await windowByTitle('Markly Toolbar');
+  await hook((h) => h.runAction('arrow'));
+  await hook((h) => h.setMode('click-through'));
+  await expect.poll(() => hook((h) => h.getMode())).toBe('click-through');
+
+  await toolbar.getByRole('radio', { name: 'Color 5' }).click();
+  await expect.poll(() => hook((h) => h.getMode())).toBe('draw');
+  expect(await hook((h) => h.getTool())).toBe('pen');
+  await expect(toolbar.getByRole('radio', { name: 'Color 5' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+
+  // While drawing, a color change keeps the current tool.
+  await hook((h) => h.runAction('rectangle'));
+  await toolbar.getByRole('radio', { name: 'Color 2' }).click();
+  await expect(toolbar.getByRole('radio', { name: 'Color 2' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  expect(await hook((h) => h.getTool())).toBe('rectangle');
+});
