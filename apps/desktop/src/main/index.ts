@@ -16,7 +16,7 @@ import {
   syncOverlays,
   watchDisplays,
 } from './windows/overlay';
-import { openSettings } from './windows/settings';
+import { getSettingsWindow, openSettings } from './windows/settings';
 import {
   createToolbar,
   getToolbar,
@@ -43,12 +43,30 @@ if (process.platform === 'linux') app.commandLine.appendSwitch('enable-transpare
 
 let quitting = false;
 
+/**
+ * Keep the toolbar (and Settings) above the overlays. On Windows every always-on-top window
+ * shares one band and the most recently activated one wins — `relativeLevel` only exists on
+ * macOS — so focusing an overlay for draw mode can bury the toolbar. That is invisible over
+ * a transparent overlay but hides it completely under the whiteboard. Re-raise right away and
+ * once more after the asynchronous activation has settled.
+ */
+function raiseFloatingWindows(): void {
+  const raise = () => {
+    const toolbar = getToolbar();
+    if (toolbar?.isVisible() && !toolbar.isMinimized()) toolbar.moveTop();
+    getSettingsWindow()?.moveTop();
+  };
+  raise();
+  setTimeout(raise, 60);
+  setTimeout(raise, 250);
+}
+
 function setMode(mode: DrawMode): void {
   if (mode === 'draw' && !state.visible) setVisible(true);
   const changed = mode !== state.mode;
   state.setMode(mode);
   applyModeToOverlays(mode);
-  if (mode === 'draw') getToolbar()?.moveTop();
+  if (mode === 'draw') raiseFloatingWindows();
   // Auto-collapse: small button while drawing, full toolbar back in cursor mode.
   if (changed && getToolbarState().autoCollapse) setToolbarCollapsed(mode === 'draw');
   refreshTray();
@@ -99,6 +117,7 @@ function runAction(action: ActionId, source: 'global' | 'ui' | 'key'): void {
     case 'whiteboard':
       if (!state.visible) setVisible(true);
       state.setBoard(BOARD_CYCLE[state.board]);
+      raiseFloatingWindows();
       break;
     case 'hideShow':
       setVisible(!state.visible);
@@ -145,7 +164,11 @@ void app.whenReady().then(() => {
       setToolbarCollapsed(true);
   });
   syncOverlays();
-  watchDisplays(() => getToolbar()?.moveTop());
+  watchDisplays(raiseFloatingWindows);
+  // Whenever an overlay is activated (draw mode, a click on it, Alt+Tab), lift the toolbar.
+  app.on('browser-window-focus', (_, win) => {
+    if ([...getOverlays().values()].includes(win)) raiseFloatingWindows();
+  });
   createToolbar();
 
   createTray({

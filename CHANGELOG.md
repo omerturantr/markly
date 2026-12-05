@@ -7,6 +7,16 @@ live in [`docs/releases/`](docs/releases/).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.12] - 2026-12-05
+
+### Fixed
+
+- Windows: with the whiteboard on, the small toolbar button sometimes disappeared after picking a
+  tool. Entering draw mode focuses the overlay, and on Windows the most recently activated
+  always-on-top window ends up on top, burying the toolbar under the opaque board. The toolbar
+  (and Settings) are now raised again whenever an overlay is activated, the board turns on or
+  the toolbar collapses.
+
 ## [0.1.0-alpha.11] - 2026-12-05
 
 ### Added
@@ -126,7 +136,8 @@ live in [`docs/releases/`](docs/releases/).
 - Draggable toolbar (horizontal/vertical, remembers its position), tray icon, global shortcuts.
 - Windows, macOS and Linux installers published to GitHub Releases.
 
-[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.11...HEAD
+[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.12...HEAD
+[0.1.0-alpha.12]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.11...v0.1.0-alpha.12
 [0.1.0-alpha.11]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.10...v0.1.0-alpha.11
 [0.1.0-alpha.10]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.9...v0.1.0-alpha.10
 [0.1.0-alpha.9]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.8...v0.1.0-alpha.9

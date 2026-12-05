@@ -429,3 +429,25 @@ test('eraser: left click removes the whole line, right click only the part it to
   await expect.poll(kinds).toEqual(['stroke', 'erase']);
   expect(await alpha(150, 400)).toBe(0);
 });
+
+// Xvfb has no window manager, so real z-order can't be observed here; this checks the
+// toolbar stays visible and usable through whiteboard + tool changes.
+test('whiteboard + tool change keeps the small toolbar button available', async () => {
+  const toolbar = await windowByTitle('Markly Toolbar');
+  await expect.poll(() => hook((h) => h.overlayCount())).toBeGreaterThan(0);
+  await hook((h) => h.runAction('whiteboard'));
+  await expect.poll(() => hook((h) => h.getBoard())).toBe('white');
+  // Hooks are serialized into the main process, so each action is spelled out.
+  const check = async () => {
+    await expect.poll(() => hook((h) => h.toolbarCollapsed())).toBe(true);
+    expect(await hook((h) => h.toolbarVisible())).toBe(true);
+  };
+  await hook((h) => h.runAction('pen'));
+  await check();
+  await hook((h) => h.runAction('arrow'));
+  await check();
+  await hook((h) => h.runAction('highlighter'));
+  await check();
+  await toolbar.getByRole('button', { name: 'Expand toolbar' }).click();
+  await expect.poll(() => hook((h) => h.toolbarCollapsed())).toBe(false);
+});

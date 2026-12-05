@@ -22,6 +22,7 @@ export function setToolbarCollapsed(value: boolean): void {
   if (value === collapsed) return;
   collapsed = value;
   emitToolbarState();
+  getToolbar()?.moveTop();
 }
 
 export function setToolbarAutoCollapse(enabled: boolean): void {
