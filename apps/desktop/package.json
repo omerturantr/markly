@@ -1,7 +1,7 @@
 {
   "name": "@markly/desktop",
   "productName": "Markly",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Draw on your screen, take screenshots and record — with annotations.",
   "author": "Ömer Turan",
   "license": "MIT",

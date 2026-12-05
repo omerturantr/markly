@@ -7,6 +7,13 @@ live in [`docs/releases/`](docs/releases/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-06
+
+### Added
+
+- The Microsoft Store package now carries Markly's Partner Center identity ("Markly – Screen
+  Marker") and is attached to the GitHub release, ready to upload.
+
 ## [0.2.0] - 2026-12-05
 
 First release prepared for the Microsoft Store; versions are numeric from now on (the Store needs
@@ -166,7 +173,8 @@ increasing `major.minor.patch` numbers).
 - Draggable toolbar (horizontal/vertical, remembers its position), tray icon, global shortcuts.
 - Windows, macOS and Linux installers published to GitHub Releases.
 
-[Unreleased]: https://github.com/omerturantr/markly/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/omerturantr/markly/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/omerturantr/markly/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.14...v0.2.0
 [0.1.0-alpha.14]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.13...v0.1.0-alpha.14
 [0.1.0-alpha.13]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.12...v0.1.0-alpha.13

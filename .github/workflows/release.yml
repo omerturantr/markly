@@ -118,9 +118,11 @@ jobs:
           ID=$(node -p "require('./store/identity.json').identityName")
           PUB=$(node -p "require('./store/identity.json').publisher")
           PDN=$(node -p "require('./store/identity.json').publisherDisplayName")
+          DN=$(node -p "require('./store/identity.json').displayName")
           pnpm exec electron-vite build
           pnpm exec electron-builder --win appx --publish never \
-            "-c.appx.identityName=$ID" "-c.appx.publisher=$PUB" "-c.appx.publisherDisplayName=$PDN"
+            "-c.appx.identityName=$ID" "-c.appx.publisher=$PUB" "-c.appx.publisherDisplayName=$PDN" \
+            "-c.appx.displayName=$DN"
           ls dist/*.appx
           if [[ "$ID" == PLACEHOLDER* ]]; then echo "real=false" >> "$GITHUB_OUTPUT"; else echo "real=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/upload-artifact@v4

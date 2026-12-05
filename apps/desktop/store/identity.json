@@ -1,6 +1,7 @@
 {
-  "$comment": "Copy these three values from Partner Center > your app > Product management > Product identity. While they are placeholders, CI still builds a test package but does not attach it to the release.",
-  "identityName": "PLACEHOLDER.Markly",
-  "publisher": "CN=00000000-0000-0000-0000-000000000000",
-  "publisherDisplayName": "Ömer Turan"
+  "$comment": "From Partner Center > Markly > Product management > Product identity. displayName must equal the reserved product name exactly.",
+  "identityName": "merFarukTuran.MarklyScreenMarker",
+  "publisher": "CN=D2E75DF5-3D95-4879-9E3A-4A1A1F0D1DFA",
+  "publisherDisplayName": "Ömer Faruk Turan",
+  "displayName": "Markly – Screen Marker"
 }

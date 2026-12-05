@@ -8,7 +8,7 @@ Screenshots: `apps/desktop/store/screenshots/` (1920×1080, regenerate with
 
 ## English (en-us)
 
-**Product name:** Markly
+**Product name:** Markly – Screen Marker
 
 **Description**
 
@@ -62,7 +62,7 @@ screen annotation · draw on screen · screen marker · presentation pen · whit
 
 ## Türkçe (tr-tr)
 
-**Ürün adı:** Markly
+**Ürün adı:** Markly – Screen Marker
 
 **Açıklama**
 
