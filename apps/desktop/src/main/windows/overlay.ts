@@ -41,6 +41,13 @@ function createOverlay(display: Display): BrowserWindow {
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   win.setBounds(display.bounds); // re-apply: some WMs clamp the initial size
+  if (process.platform === 'win32') {
+    // Chrome/Edge stop rendering (and pause videos in) any window they think is fully
+    // covered. In draw mode the overlay stops being click-through, and Windows then reports
+    // it as an opaque full-screen window. A layered window with alpha < 255 is ignored by
+    // that occlusion check, and 254/255 is visually identical to fully opaque.
+    win.setOpacity(254 / 255);
+  }
   applyModeToWindow(win, state.mode);
   win.once('ready-to-show', () => win.showInactive());
   win.on('closed', () => {

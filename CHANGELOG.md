@@ -7,6 +7,15 @@ live in [`docs/releases/`](docs/releases/).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.10] - 2026-12-05
+
+### Fixed
+
+- Windows: videos in Chrome/Edge froze or went dark while drawing. In draw mode the overlay stopped
+  being click-through and the browser's occlusion check treated it as an opaque full-screen
+  window covering the video. The overlay is now a layered window at 254/255 opacity, which that
+  check ignores.
+
 ## [0.1.0-alpha.9] - 2026-12-05
 
 ### Changed
@@ -110,7 +119,8 @@ live in [`docs/releases/`](docs/releases/).
 - Draggable toolbar (horizontal/vertical, remembers its position), tray icon, global shortcuts.
 - Windows, macOS and Linux installers published to GitHub Releases.
 
-[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.9...HEAD
+[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.10...HEAD
+[0.1.0-alpha.10]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.9...v0.1.0-alpha.10
 [0.1.0-alpha.9]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.8...v0.1.0-alpha.9
 [0.1.0-alpha.8]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.7...v0.1.0-alpha.8
 [0.1.0-alpha.7]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.6...v0.1.0-alpha.7
