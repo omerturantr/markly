@@ -2,6 +2,11 @@
 
 ## Cut a release
 
+1. Bump `version` in `apps/desktop/package.json`.
+2. Add the version to `CHANGELOG.md` and write `docs/releases/v<version>.md` (Turkish + English
+   notes; they become the GitHub Release text).
+3. Commit, then tag or push the `release` branch:
+
 ```bash
 git tag v0.1.0        # use v0.1.0-alpha.1 etc. for test builds (published as pre-release)
 git push origin v0.1.0

@@ -1,0 +1,53 @@
+# Changelog
+
+All notable changes to Markly are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/). Detailed, bilingual (TR/EN) notes for each release
+live in [`docs/releases/`](docs/releases/).
+
+## [Unreleased]
+
+## [0.1.0-alpha.3] - 2026-12-05
+
+### Added
+
+- **Exit** action with its own shortcut (Ctrl/Cmd+Shift+X).
+- Inline warning in Settings for `Shift+letter` global shortcuts (that capital letter can't be
+  typed in other apps while Markly runs).
+
+### Changed
+
+- Default shortcuts now follow Screen Marker & Recorder's layout: Shift+Z pen,
+  Ctrl+Shift+H/L/A/R/C/T highlighter/line/arrow/rectangle/ellipse/text, Shift+A cursor,
+  Shift+S undo, Shift+X eraser, Shift+C clear all, Shift+F whiteboard, Ctrl+Shift+M hide/show,
+  Ctrl+Shift+I hide to tray.
+- Installs on the previous defaults move to the new ones automatically.
+- `Shift+letter` is now accepted as a global shortcut; only a bare key is rejected.
+
+## [0.1.0-alpha.2] - 2026-12-05
+
+### Added
+
+- Tools: highlighter, eraser, line, arrow, rectangle, ellipse, text and numbered markers.
+  Holding Shift draws straight lines, squares and circles. Every action can be undone.
+- Whiteboard / blackboard mode and hide/show drawings.
+- Settings window: every action has a global shortcut and a key that works while drawing;
+  conflicts and shortcuts taken by other apps are flagged; reset to defaults; open log folder.
+- Toolbar: tool picker with cursor mode, board, visibility and settings buttons; tooltips show
+  the current shortcuts.
+
+## [0.1.0-alpha.1] - 2026-12-04
+
+### Added
+
+- Transparent always-on-top overlay on every monitor.
+- Pen with smoothing and pen-pressure support, 8 colors, 5 stroke widths.
+- Unlimited undo/redo and clear all.
+- Click-through mode: clicks reach the app underneath while drawings stay on screen.
+- Draggable toolbar (horizontal/vertical, remembers its position), tray icon, global shortcuts.
+- Windows, macOS and Linux installers published to GitHub Releases.
+
+[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.3...HEAD
+[0.1.0-alpha.3]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.2...v0.1.0-alpha.3
+[0.1.0-alpha.2]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.1...v0.1.0-alpha.2
+[0.1.0-alpha.1]: https://github.com/omerturantr/markly/releases/tag/v0.1.0-alpha.1
