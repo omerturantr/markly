@@ -37,7 +37,6 @@ export function createTray(actions: TrayActions): Tray {
       Menu.buildFromTemplate([
         {
           label: actions.isDrawing() ? 'Stop drawing' : 'Start drawing',
-          accelerator: 'CommandOrControl+Shift+D',
           click: actions.toggleDraw,
         },
         {
@@ -45,7 +44,6 @@ export function createTray(actions: TrayActions): Tray {
           click: actions.toggleOverlays,
         },
         { label: 'Show toolbar', click: actions.showToolbar },
-        { label: 'Clear all', accelerator: 'CommandOrControl+Shift+X', click: actions.clearAll },
         { type: 'separator' },
         { label: 'Settings…', click: actions.openSettings },
         { label: `Markly ${app.getVersion()}`, enabled: false },

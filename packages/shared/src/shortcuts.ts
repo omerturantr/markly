@@ -2,7 +2,7 @@ import { TOOL_IDS, TOOL_LABELS, type ToolId } from './tools';
 
 /** Everything a shortcut can trigger. Tool actions select the tool and enter draw mode. */
 export type ActionId =
-  ToolId | 'cursor' | 'hideShow' | 'undo' | 'redo' | 'clearAll' | 'whiteboard' | 'toolbar';
+  ToolId | 'cursor' | 'hideShow' | 'undo' | 'redo' | 'clearAll' | 'whiteboard' | 'toolbar' | 'quit';
 
 export const ACTION_IDS: readonly ActionId[] = [
   ...TOOL_IDS,
@@ -13,6 +13,7 @@ export const ACTION_IDS: readonly ActionId[] = [
   'whiteboard',
   'hideShow',
   'toolbar',
+  'quit',
 ];
 
 export const ACTION_LABELS: Record<ActionId, string> = {
@@ -23,7 +24,8 @@ export const ACTION_LABELS: Record<ActionId, string> = {
   redo: 'Redo',
   clearAll: 'Clear all',
   whiteboard: 'Whiteboard / blackboard',
-  toolbar: 'Show / hide toolbar',
+  toolbar: 'Hide to tray / show toolbar',
+  quit: 'Exit Markly',
 };
 
 export interface ShortcutBinding {
@@ -36,27 +38,31 @@ export interface ShortcutBinding {
 export type ShortcutMap = Record<ActionId, ShortcutBinding>;
 
 /**
- * Defaults keep global shortcuts few (they steal keys from every other app) and give
- * every action a key that works while drawing.
+ * Defaults follow Screen Marker & Recorder's layout so its users feel at home.
+ * Every action also gets a key that only works while drawing.
  */
 export const DEFAULT_SHORTCUTS: ShortcutMap = {
-  pen: { global: 'CommandOrControl+Shift+D', key: 'P' },
-  highlighter: { global: '', key: 'H' },
-  eraser: { global: '', key: 'E' },
-  line: { global: '', key: 'L' },
-  arrow: { global: '', key: 'A' },
-  rectangle: { global: '', key: 'R' },
-  ellipse: { global: '', key: 'O' },
-  text: { global: '', key: 'T' },
+  pen: { global: 'Shift+Z', key: 'P' },
+  highlighter: { global: 'CommandOrControl+Shift+H', key: 'H' },
+  eraser: { global: 'Shift+X', key: 'E' },
+  line: { global: 'CommandOrControl+Shift+L', key: 'L' },
+  arrow: { global: 'CommandOrControl+Shift+A', key: 'A' },
+  rectangle: { global: 'CommandOrControl+Shift+R', key: 'R' },
+  ellipse: { global: 'CommandOrControl+Shift+C', key: 'O' },
+  text: { global: 'CommandOrControl+Shift+T', key: 'T' },
   marker: { global: '', key: 'N' },
-  cursor: { global: 'CommandOrControl+Shift+C', key: 'Escape' },
-  undo: { global: '', key: 'CommandOrControl+Z' },
+  cursor: { global: 'Shift+A', key: 'Escape' },
+  undo: { global: 'Shift+S', key: 'CommandOrControl+Z' },
   redo: { global: '', key: 'CommandOrControl+Y' },
-  clearAll: { global: 'CommandOrControl+Shift+X', key: 'Delete' },
-  whiteboard: { global: '', key: 'W' },
+  clearAll: { global: 'Shift+C', key: 'Delete' },
+  whiteboard: { global: 'Shift+F', key: 'W' },
   hideShow: { global: 'CommandOrControl+Shift+M', key: '' },
-  toolbar: { global: '', key: '' },
+  toolbar: { global: 'CommandOrControl+Shift+I', key: '' },
+  quit: { global: 'CommandOrControl+Shift+X', key: '' },
 };
+
+/** Bump when DEFAULT_SHORTCUTS changes in a way existing installs should adopt. */
+export const SHORTCUTS_VERSION = 2;
 
 const MODIFIER_ALIASES: Record<string, string> = {
   commandorcontrol: 'cmdorctrl',
@@ -140,10 +146,22 @@ export function validateGlobalAccelerator(accelerator: string): string | null {
   if (!accelerator) return null;
   const parts = normalizeAccelerator(accelerator).split('+');
   const key = parts.pop() ?? '';
-  const mods = parts.filter((m) => m !== 'shift');
   if (!key || MODIFIER_NAMES.has(key)) return 'Add a key, not only modifiers.';
-  if (mods.length === 0 && !FUNCTION_KEY.test(key))
-    return 'Global shortcuts need Ctrl, Alt or ⌘ (Shift alone would block typing in other apps).';
+  if (parts.length === 0 && !FUNCTION_KEY.test(key))
+    return 'A global shortcut needs a modifier (Ctrl, Alt, Shift or ⌘), otherwise you could not type that key anywhere.';
+  return null;
+}
+
+/**
+ * A soft warning for global shortcuts that are allowed but have a side effect:
+ * Shift + a character key means that capital letter/symbol can't be typed in other apps.
+ */
+export function globalAcceleratorWarning(accelerator: string): string | null {
+  if (!accelerator) return null;
+  const parts = normalizeAccelerator(accelerator).split('+');
+  const key = parts.pop() ?? '';
+  if (parts.length === 1 && parts[0] === 'shift' && !FUNCTION_KEY.test(key) && key.length === 1)
+    return `While Markly runs, typing a capital ${key.toUpperCase()} in other apps triggers this instead.`;
   return null;
 }
 

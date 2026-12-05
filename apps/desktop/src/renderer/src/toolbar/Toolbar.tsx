@@ -93,7 +93,7 @@ export function Toolbar() {
     return () => observer.disconnect();
   }, []);
 
-  /** "Pen (P · Ctrl+Shift+D)" */
+  /** "Pen (P · Shift+Z)" */
   const tip = (action: ActionId, label = ACTION_LABELS[action]) => {
     const { key, global } = shortcuts[action];
     const keys = [key, global].filter(Boolean).map((a) => formatAccelerator(a, api.platform));

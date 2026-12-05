@@ -3,6 +3,7 @@ import {
   DEFAULT_SHORTCUTS,
   findShortcutConflicts,
   formatAccelerator,
+  globalAcceleratorWarning,
   keyEventToAccelerator,
   mergeShortcuts,
   normalizeAccelerator,
@@ -45,11 +46,15 @@ describe('findShortcutConflicts', () => {
   it('reports actions that share a global accelerator', () => {
     const map = mergeShortcuts({
       ...DEFAULT_SHORTCUTS,
-      eraser: { global: 'Ctrl+Shift+D', key: 'E' },
+      eraser: { global: 'Shift+Z', key: 'E' },
     });
     expect(findShortcutConflicts(map, 'win32')).toEqual([
-      { kind: 'global', actions: ['pen', 'eraser'], accelerator: 'ctrl+shift+d' },
+      { kind: 'global', actions: ['pen', 'eraser'], accelerator: 'shift+z' },
     ]);
+  });
+  it('treats CommandOrControl and Ctrl as the same on Windows', () => {
+    const map = mergeShortcuts({ marker: { global: 'Ctrl+Shift+H', key: 'N' } });
+    expect(findShortcutConflicts(map, 'win32')[0]?.actions).toEqual(['highlighter', 'marker']);
   });
   it('checks draw-mode keys separately from global ones', () => {
     const map = mergeShortcuts({ eraser: { global: '', key: 'P' } });
@@ -60,14 +65,26 @@ describe('findShortcutConflicts', () => {
 });
 
 describe('validateGlobalAccelerator', () => {
-  it('rejects shortcuts that would block typing', () => {
-    expect(validateGlobalAccelerator('Shift+Z')).not.toBeNull();
+  it('rejects a bare key', () => {
     expect(validateGlobalAccelerator('Z')).not.toBeNull();
   });
-  it('accepts modifier combos and function keys', () => {
+  it('accepts modifier combos, Shift combos and function keys', () => {
     expect(validateGlobalAccelerator('Ctrl+Shift+H')).toBeNull();
+    expect(validateGlobalAccelerator('Shift+Z')).toBeNull();
     expect(validateGlobalAccelerator('F9')).toBeNull();
     expect(validateGlobalAccelerator('')).toBeNull();
+  });
+});
+
+describe('globalAcceleratorWarning', () => {
+  it('warns about Shift + character keys only', () => {
+    expect(globalAcceleratorWarning('Shift+Z')).toContain('capital Z');
+    expect(globalAcceleratorWarning('Ctrl+Shift+Z')).toBeNull();
+    expect(globalAcceleratorWarning('Shift+F9')).toBeNull();
+  });
+  it('defaults are all valid', () => {
+    for (const { global } of Object.values(DEFAULT_SHORTCUTS))
+      expect(validateGlobalAccelerator(global)).toBeNull();
   });
 });
 
@@ -97,6 +114,7 @@ describe('mergeShortcuts', () => {
 describe('formatAccelerator', () => {
   it('formats per platform', () => {
     expect(formatAccelerator('CommandOrControl+Shift+D', 'win32')).toBe('Ctrl+Shift+D');
+    expect(formatAccelerator('Shift+Z', 'win32')).toBe('Shift+Z');
     expect(formatAccelerator('CommandOrControl+Shift+D', 'darwin')).toBe('⌘⇧D');
   });
 });

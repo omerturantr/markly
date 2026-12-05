@@ -160,3 +160,11 @@ td {
   font-size: 12px;
   color: var(--danger);
 }
+.has-warning .keys {
+  border-color: rgba(255, 196, 0, 0.55);
+}
+.warning {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #ffcc66;
+}

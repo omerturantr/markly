@@ -94,6 +94,9 @@ function runAction(action: ActionId, source: 'global' | 'ui' | 'key'): void {
       if (getToolbar()?.isVisible()) hideToolbar();
       else showToolbar();
       break;
+    case 'quit':
+      app.quit();
+      break;
   }
 }
 
@@ -130,11 +133,10 @@ void app.whenReady().then(() => {
 
   if (!store.get('firstRunDone')) {
     store.set('firstRunDone', true);
-    const mod = process.platform === 'darwin' ? 'Cmd' : 'Ctrl';
     if (Notification.isSupported()) {
       new Notification({
         title: 'Markly is running',
-        body: `Press ${mod}+Shift+D to draw, Esc to stop. Change shortcuts in Settings (gear icon on the toolbar).`,
+        body: `Press Shift+Z to draw, Shift+A to go back to the cursor. Change shortcuts in Settings (gear icon on the toolbar).`,
       }).show();
     }
   }

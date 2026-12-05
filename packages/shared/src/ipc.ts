@@ -65,6 +65,8 @@ export interface ShortcutsState {
   failed: ActionId[];
   /** Global shortcuts rejected by validation, with the reason. */
   invalid: Partial<Record<ActionId, string>>;
+  /** Global shortcuts that work but have a side effect worth knowing. */
+  warnings: Partial<Record<ActionId, string>>;
 }
 
 /** Shape of the API exposed on window.markly by the preload script. */

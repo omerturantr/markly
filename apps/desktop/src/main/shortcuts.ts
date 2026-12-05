@@ -4,7 +4,10 @@ import {
   ACTION_IDS,
   ACTION_LABELS,
   findShortcutConflicts,
+  DEFAULT_SHORTCUTS,
+  SHORTCUTS_VERSION,
   formatAccelerator,
+  globalAcceleratorWarning,
   mergeShortcuts,
   validateGlobalAccelerator,
   type ActionId,
@@ -21,6 +24,11 @@ let suspended = false;
 
 export function initShortcuts(run: Runner): ShortcutsState {
   runner = run;
+  // Pre-release builds had other defaults; move those installs to the current layout.
+  if (store.get('shortcutsVersion') < SHORTCUTS_VERSION) {
+    store.set('shortcuts', structuredClone(DEFAULT_SHORTCUTS));
+    store.set('shortcutsVersion', SHORTCUTS_VERSION);
+  }
   return applyShortcuts(mergeShortcuts(store.get('shortcuts')), { notify: true });
 }
 
@@ -38,11 +46,14 @@ export function applyShortcuts(map: ShortcutMap, opts: { notify: boolean }): Sho
   const platform = process.platform;
   const conflicts = findShortcutConflicts(clean, platform);
   const invalid: Partial<Record<ActionId, string>> = {};
+  const warnings: Partial<Record<ActionId, string>> = {};
   for (const action of ACTION_IDS) {
     const reason = validateGlobalAccelerator(clean[action].global);
     if (reason) invalid[action] = reason;
+    const warning = globalAcceleratorWarning(clean[action].global);
+    if (warning) warnings[action] = warning;
   }
-  current = { map: clean, platform, conflicts, invalid, failed: [] };
+  current = { map: clean, platform, conflicts, invalid, warnings, failed: [] };
   if (!suspended) current.failed = registerAll();
 
   if (opts.notify && (current.failed.length || current.conflicts.length)) {

@@ -173,12 +173,21 @@ test('settings: shortcuts can be changed, conflicts and unsafe combos are flagge
   const eraserGlobal = settings.getByRole('button', { name: 'Eraser: global shortcut' });
   await eraserGlobal.click();
   await expect(eraserGlobal).toContainText('Press keys');
-  await settings.keyboard.press('Control+Shift+D'); // same as Pen
-  await expect(settings.locator('tr[data-action="eraser"] .issue')).toContainText('Same as Pen');
+  await settings.keyboard.press('Control+Shift+H'); // same as Highlighter
+  await expect(settings.locator('tr[data-action="eraser"] .issue')).toContainText(
+    'Same as Highlighter',
+  );
 
   await eraserGlobal.click();
-  await settings.keyboard.press('Shift+Z');
-  await expect(settings.locator('tr[data-action="eraser"] .issue')).toContainText('need Ctrl');
+  await settings.keyboard.press('Z'); // a bare key is not allowed globally
+  await expect(settings.locator('tr[data-action="eraser"] .issue')).toContainText(
+    'needs a modifier',
+  );
+
+  await eraserGlobal.click();
+  await settings.keyboard.press('Shift+Q'); // allowed, with a warning
+  await expect(settings.locator('tr[data-action="eraser"] .issue')).toHaveCount(0);
+  await expect(settings.locator('tr[data-action="eraser"] .warning')).toContainText('capital Q');
 
   await eraserGlobal.click();
   await settings.keyboard.press('Control+Alt+E');
@@ -199,5 +208,8 @@ test('settings: shortcuts can be changed, conflicts and unsafe combos are flagge
 
   await settings.getByRole('button', { name: 'Reset shortcuts' }).click();
   await expect(penKey).toHaveText('P');
-  await expect(eraserGlobal).toContainText('None');
+  await expect(eraserGlobal).toHaveText('Shift+X');
+  await expect(settings.getByRole('button', { name: 'Pen: global shortcut' })).toHaveText(
+    'Shift+Z',
+  );
 });

@@ -27,8 +27,9 @@ const GROUPS: { title: string; actions: ActionId[] }[] = [
       'marker',
     ],
   },
-  { title: 'Modes', actions: ['cursor', 'whiteboard', 'hideShow', 'toolbar'] },
+  { title: 'Modes', actions: ['cursor', 'whiteboard', 'hideShow'] },
   { title: 'Edit', actions: ['undo', 'redo', 'clearAll'] },
+  { title: 'App', actions: ['toolbar', 'quit'] },
 ];
 
 function ShortcutField({
@@ -189,8 +190,10 @@ export function App() {
                   <th scope="row">{ACTION_LABELS[action]}</th>
                   {(['global', 'key'] as const).map((kind) => {
                     const issue = problem(action, kind);
+                    const warning =
+                      !issue && kind === 'global' ? state.warnings[action] : undefined;
                     return (
-                      <td key={kind} className={issue ? 'has-issue' : ''}>
+                      <td key={kind} className={issue ? 'has-issue' : warning ? 'has-warning' : ''}>
                         <ShortcutField
                           value={state.map[action][kind]}
                           kind={kind}
@@ -202,6 +205,7 @@ export function App() {
                             {issue}
                           </p>
                         )}
+                        {warning && <p className="warning">{warning}</p>}
                       </td>
                     );
                   })}
