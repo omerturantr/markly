@@ -466,7 +466,11 @@ test('color swatches keep their color on hover', async () => {
   const toolbar = await windowByTitle('Markly Toolbar');
   const swatch = toolbar.getByRole('radio', { name: 'Color 4' });
   await swatch.hover();
+  // The test tsconfig has no DOM types; describe the one call we need.
+  type Css = { getComputedStyle(el: unknown): { backgroundColor: string } };
   await expect
-    .poll(() => swatch.evaluate((el) => getComputedStyle(el).backgroundColor))
+    .poll(() =>
+      swatch.evaluate((el) => (globalThis as unknown as Css).getComputedStyle(el).backgroundColor),
+    )
     .toBe('rgb(52, 199, 89)');
 });
