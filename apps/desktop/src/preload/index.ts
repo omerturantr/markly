@@ -30,6 +30,7 @@ const api: MarklyApi = {
 
   onCanvasCommand: (cb) => subscribe(IpcChannels.canvasCommand, cb),
   didCanvasAction: () => ipcRenderer.send(IpcChannels.canvasDidAction),
+  overlayInteracted: () => ipcRenderer.send(IpcChannels.overlayInteracted),
 
   getHistory: () => ipcRenderer.invoke(IpcChannels.historyGet),
   onHistoryChanged: (cb) => subscribe(IpcChannels.historyChanged, cb),

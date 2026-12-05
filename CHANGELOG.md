@@ -7,6 +7,15 @@ live in [`docs/releases/`](docs/releases/).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.13] - 2026-12-05
+
+### Fixed
+
+- Windows: after drawing or erasing, hovering the small toolbar button still showed the drawing
+  cursor and a click drew instead of opening the toolbar. Every click on the drawing layer
+  re-activates it and Windows stacks it above the toolbar again; the toolbar is now raised after
+  each press and release on the drawing layer, not only when the layer gains focus.
+
 ## [0.1.0-alpha.12] - 2026-12-05
 
 ### Fixed
@@ -136,7 +145,8 @@ live in [`docs/releases/`](docs/releases/).
 - Draggable toolbar (horizontal/vertical, remembers its position), tray icon, global shortcuts.
 - Windows, macOS and Linux installers published to GitHub Releases.
 
-[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.12...HEAD
+[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.13...HEAD
+[0.1.0-alpha.13]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.12...v0.1.0-alpha.13
 [0.1.0-alpha.12]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.11...v0.1.0-alpha.12
 [0.1.0-alpha.11]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.10...v0.1.0-alpha.11
 [0.1.0-alpha.10]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.9...v0.1.0-alpha.10

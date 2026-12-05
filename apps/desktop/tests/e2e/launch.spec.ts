@@ -18,6 +18,7 @@ type Hooks = {
   overlayCount(): number;
   toolbarVisible(): boolean;
   toolbarCollapsed(): boolean;
+  raiseCount(): number;
   setAutoCollapse(enabled: boolean): void;
   toolbarSize(): number[];
   toolbarInTaskbar(): boolean;
@@ -450,4 +451,13 @@ test('whiteboard + tool change keeps the small toolbar button available', async 
   await check();
   await toolbar.getByRole('button', { name: 'Expand toolbar' }).click();
   await expect.poll(() => hook((h) => h.toolbarCollapsed())).toBe(false);
+});
+
+test('every click on the drawing layer lifts the toolbar back on top', async () => {
+  const overlay = await windowByTitle('Markly Overlay');
+  await hook((h) => h.runAction('eraser'));
+  await expect(overlay.locator('body')).toHaveClass(/drawing/);
+  const before = await hook((h) => h.raiseCount());
+  await drag(overlay, [200, 200], [260, 220], 4);
+  await expect.poll(() => hook((h) => h.raiseCount())).toBeGreaterThanOrEqual(before + 2);
 });

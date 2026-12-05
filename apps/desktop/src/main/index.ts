@@ -50,15 +50,20 @@ let quitting = false;
  * a transparent overlay but hides it completely under the whiteboard. Re-raise right away and
  * once more after the asynchronous activation has settled.
  */
+let raiseCount = 0;
+let raiseTimers: NodeJS.Timeout[] = [];
+
 function raiseFloatingWindows(): void {
+  raiseCount += 1;
   const raise = () => {
     const toolbar = getToolbar();
     if (toolbar?.isVisible() && !toolbar.isMinimized()) toolbar.moveTop();
     getSettingsWindow()?.moveTop();
   };
   raise();
-  setTimeout(raise, 60);
-  setTimeout(raise, 250);
+  // Collapse bursts (every stroke sends two requests) into one delayed follow-up.
+  for (const t of raiseTimers) clearTimeout(t);
+  raiseTimers = [setTimeout(raise, 60), setTimeout(raise, 250)];
 }
 
 function setMode(mode: DrawMode): void {
@@ -156,7 +161,7 @@ void app.whenReady().then(() => {
   electronApp.setAppUserModelId('dev.omerturan.markly');
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window));
 
-  registerIpc({ setMode, runAction });
+  registerIpc({ setMode, runAction, raiseFloatingWindows });
   // If the user opened the small toolbar mid-drawing (e.g. to change color), tuck it away
   // again as soon as they draw the next thing.
   state.on('action', () => {
@@ -209,6 +214,7 @@ void app.whenReady().then(() => {
       overlayCount: () => getOverlays().size,
       toolbarVisible: toolbarOnScreen,
       toolbarCollapsed: isToolbarCollapsed,
+      raiseCount: () => raiseCount,
       setAutoCollapse: setToolbarAutoCollapse,
       toolbarSize: () => getToolbar()?.getContentSize() ?? [0, 0],
       toolbarInTaskbar: () => !!getToolbar() && getToolbar()?.isMinimizable() === true,

@@ -20,6 +20,7 @@ export const IpcChannels = {
   visibilityChanged: 'visibility:changed',
   canvasCommand: 'canvas:command',
   canvasDidAction: 'canvas:did-action',
+  overlayInteracted: 'overlay:interacted',
   historyGet: 'history:get',
   historyChanged: 'history:changed',
   shortcutsGet: 'shortcuts:get',
@@ -101,6 +102,8 @@ export interface MarklyApi {
   onCanvasCommand(cb: (command: CanvasCommand) => void): () => void;
   /** Overlay reports that it committed an undoable action (stroke, shape, erase, clear). */
   didCanvasAction(): void;
+  /** Overlay was clicked/tapped (Windows raises it above the toolbar when that happens). */
+  overlayInteracted(): void;
 
   getHistory(): Promise<HistoryState>;
   onHistoryChanged(cb: (state: HistoryState) => void): () => void;

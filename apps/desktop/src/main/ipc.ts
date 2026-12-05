@@ -30,6 +30,7 @@ import {
 
 export interface IpcActions {
   setMode(mode: DrawMode): void;
+  raiseFloatingWindows(): void;
   runAction(action: ActionId, source: 'ui' | 'key'): void;
 }
 
@@ -95,6 +96,9 @@ export function registerIpc(actions: IpcActions): void {
     if (displayId !== null) state.recordAction(displayId);
   });
   handle(IpcChannels.historyGet, () => state.history);
+  on(IpcChannels.overlayInteracted, (event) => {
+    if (displayIdForWebContents(event.sender.id) !== null) actions.raiseFloatingWindows();
+  });
 
   handle(IpcChannels.shortcutsGet, (): ShortcutsState => getShortcutsState());
   handle(IpcChannels.shortcutsSet, (_e, map): ShortcutsState => {

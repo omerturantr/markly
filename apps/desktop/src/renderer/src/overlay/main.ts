@@ -137,6 +137,11 @@ function eraseAt(x: number, y: number): void {
 const isPenEraser = (e: PointerEvent) =>
   e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32) !== 0);
 
+// Clicking the overlay activates it, and Windows then stacks it above the toolbar; let main
+// lift the toolbar back (on press and again on release, after activation has happened).
+live.addEventListener('pointerdown', () => api.overlayInteracted());
+live.addEventListener('pointerup', () => api.overlayInteracted());
+
 live.addEventListener('pointerdown', (e) => {
   const penEraser = isPenEraser(e);
   const partialErase = e.button === 2 && tool.tool === 'eraser';
