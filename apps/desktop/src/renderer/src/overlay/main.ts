@@ -20,6 +20,7 @@ import {
   newId,
   nextMarkerNumber,
   type DrawElement,
+  type EraseElement,
   type Point,
   type ShapeElement,
   type ShapeKind,
@@ -27,7 +28,7 @@ import {
 } from '../drawing/model';
 import { drawCursor } from '../drawing/cursor';
 import { hitTest } from '../drawing/hit';
-import { drawElement, measureText, textFont } from '../drawing/render';
+import { drawElement, drawErase, measureText, textFont } from '../drawing/render';
 import './overlay.css';
 
 const api = window.markly;
@@ -46,6 +47,8 @@ let keyMap = new Map<string, ActionId>();
 let active: StrokeElement | ShapeElement | null = null;
 let shapeStart: [number, number] | null = null;
 let erasing: Set<string> | null = null;
+/** Right-click with the eraser: partial erase in progress. */
+let cutting: EraseElement | null = null;
 let pointer: [number, number] | null = null;
 let shiftDown = false;
 let textAt: [number, number] | null = null;
@@ -136,7 +139,8 @@ const isPenEraser = (e: PointerEvent) =>
 
 live.addEventListener('pointerdown', (e) => {
   const penEraser = isPenEraser(e);
-  if (mode !== 'draw' || (e.button !== 0 && !penEraser)) return;
+  const partialErase = e.button === 2 && tool.tool === 'eraser';
+  if (mode !== 'draw' || (e.button !== 0 && !penEraser && !partialErase)) return;
   // Stop the browser from treating pen/touch drags as gestures (scroll, press-and-hold, flicks).
   if (e.pointerType !== 'mouse') e.preventDefault();
   if (textAt) {
@@ -144,6 +148,14 @@ live.addEventListener('pointerdown', (e) => {
     return;
   }
   const [x, y] = [e.clientX, e.clientY];
+  if (partialErase) {
+    // Right-click erases only where the eraser passes; the cut is applied to the baked
+    // layer live and committed as one undoable element.
+    cutting = { id: newId(), kind: 'erase', points: [[x, y]], radius: eraserRadius() };
+    drawErase(bakedCtx, cutting);
+    live.setPointerCapture(e.pointerId);
+    return;
+  }
   if (penEraser) {
     // Flipping the stylus erases, whatever tool is selected.
     erasing = new Set();
@@ -224,6 +236,11 @@ live.addEventListener('pointermove', (e) => {
   } else if (erasing) {
     const events = e.getCoalescedEvents?.() ?? [];
     for (const ev of events.length ? events : [e]) eraseAt(ev.clientX, ev.clientY);
+  } else if (cutting) {
+    const from = cutting.points.length;
+    const events = e.getCoalescedEvents?.() ?? [];
+    for (const ev of events.length ? events : [e]) cutting.points.push([ev.clientX, ev.clientY]);
+    drawErase(bakedCtx, cutting, from);
   }
   if (active || tool.tool === 'eraser') requestFrame();
 });
@@ -242,6 +259,13 @@ function finishPointer(): void {
       element.kind !== 'stroke' && Math.hypot(element.x2 - element.x1, element.y2 - element.y1) < 3;
     if (!tiny) commit(element);
     clearCtx(liveCtx);
+  }
+  if (cutting) {
+    const cut = cutting;
+    cutting = null;
+    // Already applied to the baked layer while dragging; just record it.
+    history.execute(new AddElementCommand(cut));
+    api.didCanvasAction();
   }
   if (erasing) {
     const ids = erasing;
@@ -423,4 +447,9 @@ resize();
     ),
   touchAction: () => getComputedStyle(live).touchAction,
   cursor: () => getComputedStyle(document.body).cursor,
+  /** Alpha (0–255) of the baked layer at a CSS-pixel position. */
+  alphaAt: (x: number, y: number) => {
+    const dpr = window.devicePixelRatio || 1;
+    return bakedCtx.getImageData(Math.round(x * dpr), Math.round(y * dpr), 1, 1).data[3];
+  },
 };

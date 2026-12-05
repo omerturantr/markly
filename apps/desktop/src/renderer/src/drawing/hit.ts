@@ -74,5 +74,7 @@ export function hitTest(el: DrawElement, x: number, y: number, radius: number): 
       );
     case 'marker':
       return Math.hypot(x - el.x, y - el.y) <= el.radius + radius;
+    case 'erase':
+      return false;
   }
 }

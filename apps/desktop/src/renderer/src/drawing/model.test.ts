@@ -146,6 +146,10 @@ describe('hitTest', () => {
     expect(hitTest(el, 200, 50, 4)).toBe(true);
     expect(hitTest(el, 100, 50, 4)).toBe(false);
   });
+  it('never hits partial-erase paths with the object eraser', () => {
+    const el: DrawElement = { id: 'x', kind: 'erase', points: [[0, 0]], radius: 10 };
+    expect(hitTest(el, 0, 0, 10)).toBe(false);
+  });
   it('hits text by its box', () => {
     const el: DrawElement = {
       id: 't',

@@ -1,6 +1,7 @@
 import { getStroke } from 'perfect-freehand';
 import type {
   DrawElement,
+  EraseElement,
   MarkerElement,
   Point,
   ShapeElement,
@@ -185,7 +186,39 @@ export function drawElement(ctx: CanvasRenderingContext2D, el: DrawElement, comp
     case 'marker':
       drawMarker(ctx, el);
       break;
+    case 'erase':
+      drawErase(ctx, el);
+      break;
   }
+}
+
+/** Cuts the erase path out of whatever is already on the canvas. */
+export function drawErase(ctx: CanvasRenderingContext2D, el: EraseElement, from = 0): void {
+  const pts = el.points;
+  if (pts.length === 0) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.strokeStyle = '#000';
+  ctx.fillStyle = '#000';
+  ctx.lineWidth = el.radius * 2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const start = Math.max(0, from - 1);
+  const first = pts[start] as [number, number];
+  if (pts.length - start === 1) {
+    ctx.beginPath();
+    ctx.arc(first[0], first[1], el.radius, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(first[0], first[1]);
+    for (let i = start + 1; i < pts.length; i++) {
+      const [x, y] = pts[i] as [number, number];
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /** Measures multi-line text for hit testing. */

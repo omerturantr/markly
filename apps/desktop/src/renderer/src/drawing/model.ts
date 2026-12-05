@@ -45,7 +45,18 @@ export interface MarkerElement extends Base {
   radius: number;
 }
 
-export type DrawElement = StrokeElement | ShapeElement | TextElement | MarkerElement;
+/**
+ * Partial erase (right-click with the eraser): a path that cuts away everything drawn
+ * *before* it, whatever kind it is. Undo simply removes the cut.
+ */
+export interface EraseElement {
+  id: string;
+  kind: 'erase';
+  points: [x: number, y: number][];
+  radius: number;
+}
+
+export type DrawElement = StrokeElement | ShapeElement | TextElement | MarkerElement | EraseElement;
 
 export interface Command {
   apply(doc: DrawDocument): void;

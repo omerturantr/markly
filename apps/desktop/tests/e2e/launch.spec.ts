@@ -64,6 +64,7 @@ type OverlayHook = {
   strokes(): { points: number; pressure: number[] }[];
   touchAction(): string;
   cursor(): string;
+  alphaAt(x: number, y: number): number;
 };
 const overlayHook = <R>(overlay: Page, fn: (h: OverlayHook) => R) =>
   overlay.evaluate(
@@ -385,4 +386,46 @@ test('pen cursor: + at the thinnest width, a sized dot otherwise', async () => {
   await expect.poll(() => overlayHook(overlay, (h) => h.cursor())).toContain('data:image/svg+xml');
   await toolbar.getByRole('radio', { name: 'Rectangle' }).click();
   await expect.poll(() => overlayHook(overlay, (h) => h.cursor())).toBe('crosshair');
+});
+
+test('eraser: left click removes the whole line, right click only the part it touches', async () => {
+  const overlay = await windowByTitle('Markly Overlay');
+  await hook((h) => h.runAction('pen'));
+  await expect(overlay.locator('body')).toHaveClass(/drawing/);
+  await overlay.keyboard.press('4'); // green, easy to see in screenshots
+  await drag(overlay, [100, 300], [500, 300], 20);
+  await drag(overlay, [100, 400], [500, 400], 20);
+  const kinds = () => overlayHook(overlay, (h) => h.kinds());
+  const alpha = (x: number, y: number) =>
+    overlay.evaluate(
+      ([px, py]) =>
+        (
+          globalThis as unknown as { __marklyOverlay: { alphaAt(x: number, y: number): number } }
+        ).__marklyOverlay.alphaAt(px, py),
+      [x, y] as const,
+    );
+  await expect.poll(kinds).toEqual(['stroke', 'stroke']);
+
+  await overlay.keyboard.press('e');
+  // Right-drag across the middle of the first line: a gap, both ends stay.
+  await overlay.mouse.move(300, 270);
+  await overlay.mouse.down({ button: 'right' });
+  await overlay.mouse.move(300, 300, { steps: 5 });
+  await overlay.mouse.move(300, 330, { steps: 5 });
+  await overlay.mouse.up({ button: 'right' });
+  await expect.poll(kinds).toEqual(['stroke', 'stroke', 'erase']);
+  expect(await alpha(300, 300)).toBe(0);
+  expect(await alpha(150, 300)).toBeGreaterThan(0);
+  expect(await alpha(450, 300)).toBeGreaterThan(0);
+
+  // Undo brings the gap back.
+  await overlay.keyboard.press('Control+z');
+  await expect.poll(() => alpha(300, 300)).toBeGreaterThan(0);
+  await overlay.keyboard.press('Control+y');
+  await expect.poll(() => alpha(300, 300)).toBe(0);
+
+  // Left-drag touching the second line removes it entirely.
+  await drag(overlay, [300, 390], [300, 410], 4);
+  await expect.poll(kinds).toEqual(['stroke', 'erase']);
+  expect(await alpha(150, 400)).toBe(0);
 });

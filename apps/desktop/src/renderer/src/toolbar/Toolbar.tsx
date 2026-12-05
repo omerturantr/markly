@@ -182,7 +182,12 @@ export function Toolbar() {
               role="radio"
               aria-checked={selected}
               className={selected ? 'active' : ''}
-              title={tip(id)}
+              title={tip(
+                id,
+                id === 'eraser'
+                  ? 'Eraser: left-click removes a whole drawing, right-click only what it touches'
+                  : undefined,
+              )}
               aria-label={ACTION_LABELS[id]}
               onClick={() => api.runAction(id)}
             >

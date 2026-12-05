@@ -7,6 +7,13 @@ live in [`docs/releases/`](docs/releases/).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.11] - 2026-12-05
+
+### Added
+
+- Partial erase: with the eraser selected, **right-click** and drag removes only what the eraser
+  passes over (lines, shapes, text, markers); **left-click** still removes whole drawings. Undoable.
+
 ## [0.1.0-alpha.10] - 2026-12-05
 
 ### Fixed
@@ -119,7 +126,8 @@ live in [`docs/releases/`](docs/releases/).
 - Draggable toolbar (horizontal/vertical, remembers its position), tray icon, global shortcuts.
 - Windows, macOS and Linux installers published to GitHub Releases.
 
-[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.10...HEAD
+[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.11...HEAD
+[0.1.0-alpha.11]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.10...v0.1.0-alpha.11
 [0.1.0-alpha.10]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.9...v0.1.0-alpha.10
 [0.1.0-alpha.9]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.8...v0.1.0-alpha.9
 [0.1.0-alpha.8]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.7...v0.1.0-alpha.8
