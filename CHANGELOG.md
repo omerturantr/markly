@@ -7,6 +7,18 @@ live in [`docs/releases/`](docs/releases/).
 
 ## [Unreleased]
 
+## [0.1.0-alpha.5] - 2026-12-05
+
+### Added
+
+- Markly now has a taskbar / dock entry like any other app. Clicking it minimizes and restores
+  the toolbar; "Close window" from the taskbar exits Markly.
+
+### Fixed
+
+- The tray icon (and the window icon) were missing in installed builds because the image files
+  were not packaged.
+
 ## [0.1.0-alpha.4] - 2026-12-05
 
 ### Fixed
@@ -61,7 +73,8 @@ live in [`docs/releases/`](docs/releases/).
 - Draggable toolbar (horizontal/vertical, remembers its position), tray icon, global shortcuts.
 - Windows, macOS and Linux installers published to GitHub Releases.
 
-[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.4...HEAD
+[Unreleased]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.5...HEAD
+[0.1.0-alpha.5]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.4...v0.1.0-alpha.5
 [0.1.0-alpha.4]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.3...v0.1.0-alpha.4
 [0.1.0-alpha.3]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.2...v0.1.0-alpha.3
 [0.1.0-alpha.2]: https://github.com/omerturantr/markly/compare/v0.1.0-alpha.1...v0.1.0-alpha.2

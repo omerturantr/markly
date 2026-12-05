@@ -17,7 +17,13 @@ import {
   watchDisplays,
 } from './windows/overlay';
 import { openSettings } from './windows/settings';
-import { createToolbar, getToolbar, hideToolbar, showToolbar } from './windows/toolbar';
+import {
+  createToolbar,
+  getToolbar,
+  hideToolbar,
+  showToolbar,
+  toolbarOnScreen,
+} from './windows/toolbar';
 
 log.initialize();
 log.errorHandler.startCatching();
@@ -91,7 +97,7 @@ function runAction(action: ActionId, source: 'global' | 'ui' | 'key'): void {
       setVisible(!state.visible);
       break;
     case 'toolbar':
-      if (getToolbar()?.isVisible()) hideToolbar();
+      if (toolbarOnScreen()) hideToolbar();
       else showToolbar();
       break;
     case 'quit':
@@ -165,7 +171,9 @@ void app.whenReady().then(() => {
       getTool: () => state.tool.tool,
       getBoard: () => state.board,
       overlayCount: () => getOverlays().size,
-      toolbarVisible: () => !!getToolbar()?.isVisible(),
+      toolbarVisible: toolbarOnScreen,
+      toolbarInTaskbar: () => !!getToolbar() && getToolbar()?.isMinimizable() === true,
+      closeToolbarWindow: () => getToolbar()?.close(),
     };
   }
 });

@@ -1,4 +1,5 @@
-import { BrowserWindow, Notification, screen } from 'electron';
+import { app, BrowserWindow, Notification, screen } from 'electron';
+import appIcon from '../../../resources/icon.png?asset';
 import type { ToolbarOrientation } from '@markly/shared';
 import { hardenAndLoad, securePrefs } from './common';
 import { store } from '../store';
@@ -41,11 +42,13 @@ export function createToolbar(): BrowserWindow {
     backgroundColor: '#00000000',
     resizable: false,
     maximizable: false,
-    minimizable: false,
+    // The toolbar is Markly's taskbar / dock entry: clicking it there minimizes and restores.
+    minimizable: true,
     fullscreenable: false,
-    skipTaskbar: true,
+    skipTaskbar: false,
     hasShadow: false,
     title: 'Markly',
+    icon: appIcon,
     webPreferences: securePrefs,
   });
   // One level above the overlays so it is always clickable.
@@ -66,6 +69,10 @@ export function createToolbar(): BrowserWindow {
     toolbar?.showInactive();
     toolbar?.moveTop();
   });
+  // The taskbar shows the window title; keep it "Markly" instead of the page's <title>.
+  toolbar.on('page-title-updated', (event) => event.preventDefault());
+  // "Close window" from the taskbar means exit, like any other app.
+  toolbar.on('close', () => app.quit());
   toolbar.on('closed', () => (toolbar = null));
   hardenAndLoad(toolbar, 'toolbar');
   return toolbar;
@@ -86,8 +93,15 @@ export function setToolbarOrientation(orientation: ToolbarOrientation): void {
 
 export function showToolbar(): void {
   const win = getToolbar() ?? createToolbar();
+  if (win.isMinimized()) win.restore();
   win.showInactive();
   win.moveTop();
+}
+
+/** Visible on screen: shown and not minimized to the taskbar. */
+export function toolbarOnScreen(): boolean {
+  const win = getToolbar();
+  return !!win && win.isVisible() && !win.isMinimized();
 }
 
 let hideHintShown = false;

@@ -7,6 +7,9 @@ directories:
 files:
   - out/**
   - package.json
+  # Runtime icons (window + tray). buildResources is excluded by default, so list them.
+  - resources/icon.png
+  - resources/tray*.png
 asarUnpack:
   - resources/**
 artifactName: ${productName}-${version}-${os}-${arch}.${ext}

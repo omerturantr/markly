@@ -14,6 +14,8 @@ type Hooks = {
   getBoard(): string;
   overlayCount(): number;
   toolbarVisible(): boolean;
+  toolbarInTaskbar(): boolean;
+  closeToolbarWindow(): void;
 };
 
 let app: ElectronApplication;
@@ -233,4 +235,15 @@ test('Hide to tray hides only the toolbar; the app keeps running', async () => {
   await toolbar.getByRole('button', { name: 'Hide to tray' }).click();
   await expect.poll(() => hook((h) => h.toolbarVisible())).toBe(false);
   expect(await hook((h) => h.overlayCount())).toBeGreaterThan(0);
+});
+
+// Minimize itself can't be exercised here: Xvfb has no window manager to minimize into.
+test('the toolbar is a normal taskbar window and closing it exits', async () => {
+  await windowByTitle('Markly Toolbar');
+  await expect.poll(() => hook((h) => h.toolbarVisible())).toBe(true);
+  expect(await hook((h) => h.toolbarInTaskbar())).toBe(true);
+
+  const closed = app.waitForEvent('close');
+  await hook((h) => h.closeToolbarWindow()); // "Close window" in the taskbar
+  await closed;
 });
