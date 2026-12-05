@@ -25,6 +25,7 @@ import {
   type ShapeKind,
   type StrokeElement,
 } from '../drawing/model';
+import { drawCursor } from '../drawing/cursor';
 import { hitTest } from '../drawing/hit';
 import { drawElement, measureText, textFont } from '../drawing/render';
 import './overlay.css';
@@ -362,6 +363,9 @@ function applyTool(next: ToolState): void {
   for (const c of [...document.body.classList])
     if (c.startsWith('tool-')) document.body.classList.remove(c);
   document.body.classList.add(`tool-${tool.tool}`);
+  const cursor = drawCursor(tool);
+  if (cursor) document.body.style.setProperty('--draw-cursor', cursor);
+  else document.body.style.removeProperty('--draw-cursor');
   if (textAt) {
     editor.style.font = textFont(fontSizeForWidth(tool.width));
     editor.style.setProperty('--text-color', tool.color);
@@ -418,4 +422,5 @@ resize();
       e.kind === 'stroke' ? [{ points: e.points.length, pressure: e.points.map((p) => p[2]) }] : [],
     ),
   touchAction: () => getComputedStyle(live).touchAction,
+  cursor: () => getComputedStyle(document.body).cursor,
 };

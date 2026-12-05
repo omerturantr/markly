@@ -29,7 +29,8 @@ body.board-black #board {
   background: #141416;
 }
 body.drawing {
-  cursor: crosshair;
+  /* Pen/highlighter: a dot the size of the line (set from JS); otherwise a precise +. */
+  cursor: var(--draw-cursor, crosshair);
 }
 body.drawing.tool-text {
   cursor: text;

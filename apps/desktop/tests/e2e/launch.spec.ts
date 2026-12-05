@@ -63,6 +63,7 @@ type OverlayHook = {
   kinds(): string[];
   strokes(): { points: number; pressure: number[] }[];
   touchAction(): string;
+  cursor(): string;
 };
 const overlayHook = <R>(overlay: Page, fn: (h: OverlayHook) => R) =>
   overlay.evaluate(
@@ -371,4 +372,17 @@ test('a graphics tablet pen draws a full stroke with pressure', async () => {
   for (let i = 1; i <= 10; i++) await pen('mouseMoved', 100 + i * 15, 400, 0.5);
   await pen('mouseReleased', 250, 400, 0);
   await expect.poll(() => overlayHook(overlay, (h) => h.strokes().length)).toBe(2);
+});
+
+test('pen cursor: + at the thinnest width, a sized dot otherwise', async () => {
+  const overlay = await windowByTitle('Markly Overlay');
+  const toolbar = await windowByTitle('Markly Toolbar');
+  await expect.poll(() => hook((h) => h.overlayCount())).toBeGreaterThan(0);
+  await hook((h) => h.setAutoCollapse(false));
+  await toolbar.getByRole('radio', { name: 'Width 2', exact: true }).click(); // also switches to the pen
+  await expect.poll(() => overlayHook(overlay, (h) => h.cursor())).toBe('crosshair');
+  await toolbar.getByRole('radio', { name: 'Width 14' }).click();
+  await expect.poll(() => overlayHook(overlay, (h) => h.cursor())).toContain('data:image/svg+xml');
+  await toolbar.getByRole('radio', { name: 'Rectangle' }).click();
+  await expect.poll(() => overlayHook(overlay, (h) => h.cursor())).toBe('crosshair');
 });
