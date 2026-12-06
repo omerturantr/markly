@@ -1,10 +1,12 @@
+<img src="apps/desktop/resources/icon.png" alt="Markly logo" width="96" align="right">
+
 # Markly
 
 Draw, highlight and point things out on top of any app — then click through while your drawings
 stay on screen. For teachers, presenters, streamers and anyone who explains things on a screen.
 
 **[⬇ Download for Windows, macOS and Linux](https://github.com/omerturantr/markly/releases/latest)**
-· Microsoft Store: coming soon
+· **[Get it from the Microsoft Store](https://apps.microsoft.com/detail/9PK2BB4FWW1H)**
 
 ![Markly annotating a lesson slide](docs/images/markly-lesson.png)
 

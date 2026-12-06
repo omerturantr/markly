@@ -7,6 +7,16 @@ live in [`docs/releases/`](docs/releases/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-06
+
+### Changed
+
+- New Markly logo: a glossy, hand-drawn "M" in a coral-to-violet ink on a deep purple tile. It
+  replaces the old icon everywhere: app and taskbar icon, tray / menu-bar icon, installer,
+  Microsoft Store tiles, Store box art and poster art.
+- Every icon is now generated from one source (`apps/desktop/branding/`), so a future logo change
+  is a single command.
+
 ## [0.2.1] - 2026-12-06
 
 ### Added
